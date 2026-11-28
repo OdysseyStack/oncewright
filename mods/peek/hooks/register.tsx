@@ -122,7 +122,7 @@ const secretsOf = async ($: $, from: string[]): Promise<Secrets | null> => {
   return secretsFrom(guard, extra.flat())
 }
 
-const NO_PATTERNS = `Peek shows nothing until it can read the kit's secret-file patterns from ${GUARD} in its own folder; /odyssey:setup puts that file back.`
+const NO_PATTERNS = `Peek shows nothing until it can read the kit's secret-file patterns from ${GUARD} in its own folder; /oncewright:setup puts that file back.`
 
 // The deepest repo or worktree holding a path; undefined outside them.
 const rootOf = (real: string, roots: readonly string[], os: Os) => roots.filter(r => isInside(real, [r], os)).sort((a, b) => b.length - a.length)[0]

@@ -1,7 +1,7 @@
 {
-  "name": "odyssey",
+  "name": "oncewright",
   "displayName": "Odyssey: oncewright",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "Built to get each change right the first time: planned work stays inside the files its plan names, and the repo's gate runs before each commit Claude makes. At a context mark it saves memory, writes the handoff and, with its launcher, starts the next session by itself. Adds a CodeRabbit review loop and guard hooks; its cost is benchmarked against plain Claude Code.",
   "author": {
     "name": "Lincoln Powers ∙ Odyssey AI, Inc.",
@@ -9,6 +9,9 @@
   },
   "homepage": "https://www.odysseystack.com",
   "repository": "https://github.com/OdysseyStack/oncewright",
+  "documentationUrl": "https://www.odysseystack.com/plugins/oncewright",
+  "supportUrl": "https://github.com/OdysseyStack/oncewright/issues",
+  "icon": "./.claude-plugin/icon.png",
   "license": "MIT",
   "network": { "hosts": ["api.github.com", "cli.coderabbit.ai", "app.coderabbit.ai"] }
 }

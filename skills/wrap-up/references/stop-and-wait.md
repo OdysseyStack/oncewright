@@ -2,7 +2,7 @@
 
 - **Jobs.** If this session scheduled jobs, `CronList`, then `CronDelete` each one. Leave
   `directives/handoff/timers.md` alone: its entries are the durable copy, and the next session's
-  `/odyssey:handoff` arms them again; a job meant to outlive this session that has no entry
+  `/oncewright:handoff` arms them again; a job meant to outlive this session that has no entry
   there gets one now (the handoff skill's `references/timers.md`).
 - **Tasks.** Stop every Monitor and background task this session started (`TaskStop`), except
   one that is writing something that must not be cut off: let it finish and start nothing new.

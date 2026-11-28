@@ -1,9 +1,9 @@
 // Checks for scripts/odyssey.mjs: `config` resolves the one config per session
 // and checks it against the bundled schema, `trust` approves, lists and revokes the
-// commands the hooks may run, /odyssey:setup's `plan`, `apply`, `status` and
+// commands the hooks may run, /oncewright:setup's `plan`, `apply`, `status` and
 // `doctor` write, upgrade and check a repo's kit files, `docs check` lists
 // the instruction files with when each loads and reads their claims against the repo, every
-// skill description reads whole, and every `odyssey:` name the kit's text uses is one of its
+// skill description reads whole, and every `oncewright:` name the kit's text uses is one of its
 // skills.
 //
 // Each check runs the script as a process, the way skills and users do, in scratch
@@ -247,7 +247,7 @@ test("trust approve refuses an invalid config and a config with nothing to run",
   assert.match(idle.stderr, /Nothing to approve/);
 });
 
-// --- /odyssey:setup: plan, apply, status, doctor ---------------------------------------
+// --- /oncewright:setup: plan, apply, status, doctor ---------------------------------------
 
 const VERSION = JSON.parse(readFileSync(path.join(PLUGIN, ".claude-plugin", "plugin.json"), "utf8")).version;
 const SCHEMA_ID = JSON.parse(readFileSync(path.join(PLUGIN, "schema", "odyssey.v1.json"), "utf8")).$id;
@@ -259,7 +259,7 @@ const sha256 = (text) => createHash("sha256").update(text.replace(/\r\n/g, "\n")
 const scaffold = (name) => readFileSync(path.join(RULES, name), "utf8");
 const stampedCopy = (name) => `<!-- odyssey-managed v${VERSION} sha256:${sha256(scaffold(name))} -->\n${scaffold(name)}`;
 
-// The interview's answers, as /odyssey:setup writes them: config keys plus the two project rules.
+// The interview's answers, as /oncewright:setup writes them: config keys plus the two project rules.
 const ANSWERS = {
   config: {
     project: "demo",
@@ -412,7 +412,7 @@ test("a re-run removes a work-order folder holding only its placeholder, keeps o
   const used = dir("setup-orders-used");
   const kept = { "directives/layer_3_work_orders/current.md": placeholder, "directives/layer_3_work_orders/WO-1.executed.md": "an order\n" };
   files(used, kept);
-  files(used, { ".claude/odyssey.json": `${JSON.stringify({ version: 1, srcDirs: ["lib"], reviewers: ["odyssey:x"], layer2Owned: ["a.md"] }, null, 2)}\n` });
+  files(used, { ".claude/odyssey.json": `${JSON.stringify({ version: 1, srcDirs: ["lib"], reviewers: ["oncewright:x"], layer2Owned: ["a.md"] }, null, 2)}\n` });
   const applied = odyssey(["apply"], { cwd: used });
   assert.equal(applied.status, 0);
   assert.match(applied.stdout, /kept +directives\/layer_3_work_orders\/ +\(retired by the kit, but it holds work orders or your files/);
@@ -939,20 +939,23 @@ test("every skill description reads whole", () => {
   }
 });
 
-test("every odyssey: name the kit's text uses is one of its skills", () => {
+test("every oncewright: name the kit's text uses is one of its skills, and none is an old odyssey: name", () => {
   const skills = new Set(readdirSync(path.join(PLUGIN, "skills")));
   const unknown = [];
   // CHANGELOG.md is history: it may name a skill the kit has since retired.
   for (const file of readdirSync(PLUGIN, { recursive: true }).filter((name) => name.endsWith(".md") && name !== "CHANGELOG.md")) {
-    for (const [, name] of readFileSync(path.join(PLUGIN, file), "utf8").matchAll(/\bodyssey:([a-z][a-z-]*)/g)) {
-      if (!skills.has(name)) unknown.push(`${file}: odyssey:${name}`);
+    const text = readFileSync(path.join(PLUGIN, file), "utf8");
+    for (const [, name] of text.matchAll(/\boncewright:([a-z][a-z-]*)/g)) {
+      if (!skills.has(name)) unknown.push(`${file}: oncewright:${name}`);
     }
+    // 2.0.0 renamed the plugin: a command still written odyssey:<skill> no longer runs.
+    for (const [old] of text.matchAll(/\bodyssey:[a-z][a-z-]*/g)) unknown.push(`${file}: ${old}`);
   }
   assert.deepEqual(unknown, []);
 });
 
 test("init is now setup, and nothing names the old command", () => {
-  const old = new RegExp("/odyssey:" + "init\\b");
+  const old = new RegExp("/oncewright:" + "init\\b");
   const hits = [];
   for (const file of readdirSync(PLUGIN, { recursive: true })) {
     if (!/\.(md|mjs|ts|tsx|json|sh)$/.test(file) || file.split(path.sep).includes("node_modules")) continue;
@@ -967,7 +970,7 @@ test("init is now setup, and nothing names the old command", () => {
 
 test("no file in the kit names the retired docs-sync skill", () => {
   // Spelled in pieces, so this file doesn't hold the name it looks for. CHANGELOG.md is history.
-  const old = "/odyssey:" + ["meta", "sync"].join("-");
+  const old = "/oncewright:" + ["meta", "sync"].join("-");
   const hits = [];
   for (const file of readdirSync(PLUGIN, { recursive: true })) {
     if (file === "CHANGELOG.md" || file.split(path.sep).includes("node_modules") || !statSync(path.join(PLUGIN, file)).isFile()) continue;
@@ -1048,11 +1051,11 @@ test("every skill built from Matt Pocock's names its source and has its table in
   const built = readdirSync(path.join(PLUGIN, "skills")).filter((name) =>
     /^Built from Matt Pocock's [^(]*\(mattpocock\/skills v1\.3\.1, MIT\)/m.test(readFileSync(path.join(PLUGIN, "skills", name, "SKILL.md"), "utf8")),
   );
-  const tabled = [...credits.matchAll(/^\*\*`\/odyssey:([a-z-]+)`\*\*, from his /gm)].map((match) => match[1]);
+  const tabled = [...credits.matchAll(/^\*\*`\/oncewright:([a-z-]+)`\*\*, from his /gm)].map((match) => match[1]);
   assert.deepEqual(built.sort(), tabled.sort());
   assert.ok(built.length > 0);
   for (const name of tabled) {
-    const table = credits.slice(credits.indexOf(`**\`/odyssey:${name}\`**`)).split("\n\n")[1];
+    const table = credits.slice(credits.indexOf(`**\`/oncewright:${name}\`**`)).split("\n\n")[1];
     assert.deepEqual(
       [...table.matchAll(/^\| (Included|Added|Removed|Evolved) \| [^|]+ \| [^|]+ \|$/gm)].map((match) => match[1]),
       ["Included", "Added", "Removed", "Evolved"],
@@ -1157,12 +1160,12 @@ const fires = (root, rule, command, ...flags) => {
 };
 const ungrilled = "**Status:** ACTIVE — the cart\n\n# Cart\n";
 
-test('next: the "setup missing" rule', () => fires(gitRepo("next-setup", { "a.txt": "a\n" }).root, "setup missing", "/odyssey:setup"));
+test('next: the "setup missing" rule', () => fires(gitRepo("next-setup", { "a.txt": "a\n" }).root, "setup missing", "/oncewright:setup"));
 test('next: the "handoff waiting" rule', () =>
-  fires(kitRepo("next-handoff", { "directives/handoff/current.md": "Start with the cart.\n" }).root, "handoff waiting", "/odyssey:handoff"));
-test('next: the "compacted session" rule', () => fires(kitRepo("next-compacted").root, "compacted session", "/odyssey:handoff write", "--compacted"));
+  fires(kitRepo("next-handoff", { "directives/handoff/current.md": "Start with the cart.\n" }).root, "handoff waiting", "/oncewright:handoff"));
+test('next: the "compacted session" rule', () => fires(kitRepo("next-compacted").root, "compacted session", "/oncewright:handoff write", "--compacted"));
 test('next: the "findings untriaged" rule', () =>
-  fires(kitRepo("next-untriaged", { [REVIEW]: "findings\n" }).root, "findings untriaged", `/odyssey:cr-triage ${REVIEW}`));
+  fires(kitRepo("next-untriaged", { [REVIEW]: "findings\n" }).root, "findings untriaged", `/oncewright:cr-triage ${REVIEW}`));
 test("next: a triaged findings file opens nothing", () => {
   const resolved = "references/CR reviews/pr1-round1.resolved.md";
   fires(kitRepo("next-unauthored", { [REVIEW]: "findings\n", [resolved]: "1. Accepted.\n" }).root, "nothing open", "wait");
@@ -1173,7 +1176,7 @@ test('next: the "commits ahead, no PR" rule', () => {
   commit(repo, "b.txt", "b");
   fires(repo.root, "commits ahead, no PR", "the pre-push CodeRabbit CLI review, then push and open a PR");
 });
-test('next: the "plan not grilled" rule', () => fires(kitRepo("next-ungrilled", { [PLAN]: ungrilled }).root, "plan not grilled", `/odyssey:grill-me ${PLAN}`));
+test('next: the "plan not grilled" rule', () => fires(kitRepo("next-ungrilled", { [PLAN]: ungrilled }).root, "plan not grilled", `/oncewright:grill-me ${PLAN}`));
 test('next: the "plan grilled" rule', () =>
   fires(kitRepo("next-grilled", { [PLAN]: `${ungrilled}\nGrilling done 2026-01-02: 3 settled, 0 open.\n` }).root, "plan grilled", `the next slice of ${PLAN}`));
 test('next: the "nothing open" rule', () =>
@@ -1189,7 +1192,7 @@ test("next: the first match wins, and Also holds the next two", () => {
   assert.deepEqual([result.next.rule, ...result.also.map((also) => also.rule)], ["handoff waiting", "findings untriaged", "plan not grilled"]);
   assert.equal("orders" in result.here, false);
   const text = odyssey(["next"], { cwd: root }).stdout;
-  assert.match(text, /^Here: on main, a clean tree, a handoff waiting\.\nNext: \/odyssey:handoff \(handoff waiting: /);
+  assert.match(text, /^Here: on main, a clean tree, a handoff waiting\.\nNext: \/oncewright:handoff \(handoff waiting: /);
   assert.equal(text.split("\n").filter((line) => line.startsWith("Also: ")).length, 2);
 });
 
@@ -1269,7 +1272,7 @@ const skillText = (name) => readFileSync(path.join(PLUGIN, "skills", name, "SKIL
 
 test("which-one's map names every other skill", () => {
   const rows = skillText("which-one").split("\n").filter((line) => line.startsWith("| ") && !line.startsWith("| You want to"));
-  const mapped = new Set(rows.flatMap((line) => [...line.matchAll(/`\/odyssey:([a-z-]+)/g)].map((match) => match[1])));
+  const mapped = new Set(rows.flatMap((line) => [...line.matchAll(/`\/oncewright:([a-z-]+)/g)].map((match) => match[1])));
   const others = readdirSync(path.join(PLUGIN, "skills")).filter((name) => name !== "which-one");
   assert.deepEqual(others.filter((name) => !mapped.has(name)), []);
 });

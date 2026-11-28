@@ -47,7 +47,7 @@ test("the Stop hook does nothing outside a launched session, asks for wrap-up pa
   const asked = stopHook({ session_id: "s1", stop_hook_active: false }, on);
   assert.equal(asked.decision, "block");
   assert.match(asked.reason, /90%, past the 35% wrap-up mark/);
-  assert.match(asked.reason, /\/odyssey:wrap-up/);
+  assert.match(asked.reason, /\/oncewright:wrap-up/);
   assert.match(asked.reason, /even if the task said not to change files/, "a task's limit doesn't cover the kit's own files");
   assert.ok(existsSync(asked.reason.match(/read (\S+SKILL\.md)/)[1]), "it names the wrap-up skill's file");
   assert.equal(stopHook({ session_id: "s1", stop_hook_active: true }, on), null, "never twice in a row");

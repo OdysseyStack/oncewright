@@ -1,11 +1,11 @@
 // SessionStart: tells Claude, before its first turn, what the files on disk say about the
 // session it is starting. After a compaction, that a summary replaced the earlier turns
-// (`/odyssey:what-next` reads it as a cue to write the handoff). On every start,
+// (`/oncewright:what-next` reads it as a cue to write the handoff). On every start,
 // resume, clear or compaction, whether the handoff holds a message, without reading it to
-// Claude: the handoff is read only when the user runs /odyssey:handoff, and nothing it says
+// Claude: the handoff is read only when the user runs /oncewright:handoff, and nothing it says
 // reaches Claude from here. And, to the user alone, any copy setup made outside the plugin (the
 // status bar, a mod, the launcher) that differs from this kit version's, as one does after
-// `claude plugin update` until /odyssey:setup refreshes it.
+// `claude plugin update` until /oncewright:setup refreshes it.
 //
 // Each fact is one plain line for Claude, stated as a fact, in the JSON output's
 // `additionalContext`. The waiting handoff also goes to the user, in
@@ -36,17 +36,17 @@ const held = (file) => root !== null && slotState(path.join(root, file)) === "he
 const handoff = held(HANDOFF);
 const lines = [];
 if (source === "compact") lines.push("Odyssey: this session was compacted: a summary replaced its earlier turns.");
-if (handoff) lines.push(`Odyssey: a handoff message is waiting in ${HANDOFF}; /odyssey:handoff reads it.`);
+if (handoff) lines.push(`Odyssey: a handoff message is waiting in ${HANDOFF}; /oncewright:handoff reads it.`);
 const shown = [];
-if (handoff) shown.push("a handoff message is waiting; run /odyssey:handoff to read it.");
+if (handoff) shown.push("a handoff message is waiting; run /oncewright:handoff to read it.");
 let stale = [];
 try {
   if (source !== "compact") stale = staleCopies();
 } catch {
   // A copy that can't be read is doctor's to report.
 }
-if (stale.length === 1) shown.push(`${stale[0]} differs from this kit version's, so the old copy still runs; /odyssey:setup refreshes it.`);
-if (stale.length > 1) shown.push(`${stale.slice(0, -1).join(", ")} and ${stale.at(-1)} differ from this kit version's, so the old copies still run; /odyssey:setup refreshes them.`);
+if (stale.length === 1) shown.push(`${stale[0]} differs from this kit version's, so the old copy still runs; /oncewright:setup refreshes it.`);
+if (stale.length > 1) shown.push(`${stale.slice(0, -1).join(", ")} and ${stale.at(-1)} differ from this kit version's, so the old copies still run; /oncewright:setup refreshes them.`);
 const out = {};
 if (lines.length) out.hookSpecificOutput = { hookEventName: "SessionStart", additionalContext: lines.join("\n") };
 if (shown.length && source !== "compact") out.systemMessage = `Odyssey: ${shown.join(" ")}`;

@@ -17,4 +17,4 @@ major=${major%%.*}
 case $major in '' | *[!0-9]*) major=0 ;; esac
 [ "$major" -ge 22 ] && exit 0
 found=${v:+Node.js $v, so some may not work}
-printf '{"systemMessage":"Odyssey: the kit%ss hooks need Node.js 22 or later, and found %s. Install Node.js 22 or later, then start a new session, or turn the kit off with claude plugin disable odyssey."}\n' "'" "${found:-no node command, so from Claude Code 2.1.295 the secrets guard blocks every edit and shell command (an older release lets them through unguarded)}"
+printf '{"systemMessage":"Odyssey: the kit%ss hooks need Node.js 22 or later, and found %s. Install Node.js 22 or later, then start a new session, or turn the kit off with claude plugin disable oncewright."}\n' "'" "${found:-no node command, so from Claude Code 2.1.295 the secrets guard blocks every edit and shell command (an older release lets them through unguarded)}"

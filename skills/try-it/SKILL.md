@@ -58,7 +58,7 @@ If the question is unclear and the user isn't there, pick the shape the surround
 ## The verdict
 
 When the prototype has answered its question, record the answer where the plan's decisions live:
-as a G-line in the plan's `## Grilling record` (see `/odyssey:grill-me`),
+as a G-line in the plan's `## Grilling record` (see `/oncewright:grill-me`),
 
 ```
 G<n> — <the question>: <the verdict>. Why: <what the prototype showed>. Prototype: <branch or file>.

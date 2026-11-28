@@ -55,10 +55,10 @@ Propose no interfaces yet. Ask: "Which of these would you like to explore?"
 ## 4. Take the chosen one into a plan
 
 - **Picked:** write a plan for it in `docs/plans/<YYYY-MM-DD>-<slug>.md` (status `ACTIVE`) and run
-  `/odyssey:grill-me` on it: the constraints, the dependencies, the deepened module's shape, what
-  sits behind the seam, which tests survive. `/odyssey:name-it` keeps the glossary current as
+  `/oncewright:grill-me` on it: the constraints, the dependencies, the deepened module's shape, what
+  sits behind the seam, which tests survive. `/oncewright:name-it` keeps the glossary current as
   terms settle; to compare alternative interfaces, use the design-it-twice steps in
   `../shape-it/deepening.md`.
 - **Rejected for a reason a later review would need:** offer an ADR, "so a later review doesn't
-  suggest it again", when `/odyssey:name-it`'s three tests hold. Skip reasons that won't last
+  suggest it again", when `/oncewright:name-it`'s three tests hold. Skip reasons that won't last
   ("not now") or that are obvious.

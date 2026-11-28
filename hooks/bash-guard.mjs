@@ -7,7 +7,7 @@
 //    those expansions, and a background agent stalls on the refusal; blocking here gives
 //    Claude the fix at once.
 // 2. The commit gate: a command that runs `git commit` first runs the repo's gate, the way
-//    /odyssey:local-gate's gate.md defines it: each `gate.stages` command, then the docs stage
+//    /oncewright:local-gate's gate.md defines it: each `gate.stages` command, then the docs stage
 //    (the kit's docs check, then `docs.check` when set), every stage run to its end. A failing
 //    stage blocks the call, with the failing stages' names and the end of their output; a
 //    green gate lets it through silently. It is on whenever the config names gate stages, and

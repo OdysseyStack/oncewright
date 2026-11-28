@@ -159,10 +159,10 @@ test("the Node check says nothing with Node 22 or later, and tells the user what
   }
   const old = run(bin("v20.11.1"));
   assert.equal(old.status, 0);
-  assert.equal(noticeOf(old), "Odyssey: the kit's hooks need Node.js 22 or later, and found Node.js v20.11.1, so some may not work. Install Node.js 22 or later, then start a new session, or turn the kit off with claude plugin disable odyssey.");
+  assert.equal(noticeOf(old), "Odyssey: the kit's hooks need Node.js 22 or later, and found Node.js v20.11.1, so some may not work. Install Node.js 22 or later, then start a new session, or turn the kit off with claude plugin disable oncewright.");
   const none = run(bin(null));
   assert.equal(none.status, 0);
-  assert.equal(noticeOf(none), "Odyssey: the kit's hooks need Node.js 22 or later, and found no node command, so from Claude Code 2.1.295 the secrets guard blocks every edit and shell command (an older release lets them through unguarded). Install Node.js 22 or later, then start a new session, or turn the kit off with claude plugin disable odyssey.");
+  assert.equal(noticeOf(none), "Odyssey: the kit's hooks need Node.js 22 or later, and found no node command, so from Claude Code 2.1.295 the secrets guard blocks every edit and shell command (an older release lets them through unguarded). Install Node.js 22 or later, then start a new session, or turn the kit off with claude plugin disable oncewright.");
   assert.match(noticeOf(run(bin("v9.11.2"))), /found Node\.js v9\.11\.2, /, "compared as a number, not as text");
   assert.match(noticeOf(run(bin("v20.11.1\r"))), /found Node\.js v20\.11\.1, /, "a Windows line ending still gives valid JSON");
   assert.match(noticeOf(run(bin("Warning: x\nv20.11.1"))), /found Node\.js v20\.11\.1, /, "the version line, not a warning a shim prints first");
@@ -609,7 +609,7 @@ test("a start folder that is gone switches the opt-in hooks off, and says so", (
   assert.match(noticeOf(result), /can't be read \(ENOENT\), so its opt-in hooks are off/);
 });
 
-// The placeholder /odyssey:setup writes into the handoff.
+// The placeholder /oncewright:setup writes into the handoff.
 const PLACEHOLDER = (slot) => readFileSync(path.join(HOOKS, "..", "scaffold", "directives", slot, "current.md"), "utf8");
 const start = (source) => ({ hook_event_name: "SessionStart", source });
 
@@ -618,7 +618,7 @@ const said = (result) => (result.stdout ? JSON.parse(result.stdout) : null);
 const context = (result) => said(result)?.hookSpecificOutput?.additionalContext;
 const CLAUDE_LINES = {
   compact: "Odyssey: this session was compacted: a summary replaced its earlier turns.",
-  handoff: "Odyssey: a handoff message is waiting in directives/handoff/current.md; /odyssey:handoff reads it.",
+  handoff: "Odyssey: a handoff message is waiting in directives/handoff/current.md; /oncewright:handoff reads it.",
 };
 
 test("the session-start hook tells Claude of a compaction, and a waiting handoff, shows the user the handoff, and says nothing the file says", () => {
@@ -635,16 +635,16 @@ test("the session-start hook tells Claude of a compaction, and a waiting handoff
     const result = hook("session-start.mjs", dir, start(source));
     assert.equal(result.status, 0);
     assert.equal(context(result), CLAUDE_LINES.handoff, source);
-    assert.equal(said(result).systemMessage, "Odyssey: a handoff message is waiting; run /odyssey:handoff to read it.", source);
+    assert.equal(said(result).systemMessage, "Odyssey: a handoff message is waiting; run /oncewright:handoff to read it.", source);
     assert.doesNotMatch(result.stdout, /MESSAGE-TEXT/, source);
   }
   const handoffOnly = repo(null, { "directives/handoff/current.md": "MESSAGE-TEXT\n" });
-  assert.equal(said(hook("session-start.mjs", handoffOnly, start("startup"))).systemMessage, "Odyssey: a handoff message is waiting; run /odyssey:handoff to read it.");
+  assert.equal(said(hook("session-start.mjs", handoffOnly, start("startup"))).systemMessage, "Odyssey: a handoff message is waiting; run /oncewright:handoff to read it.");
   const oldOrder = repo(null, { "directives/layer_3_work_orders/current.md": "ORDER-TEXT\n" });
   assert.equal(hook("session-start.mjs", oldOrder, start("resume")).stdout, "", "a work order an older kit left is not reported");
 });
 
-test("the session-start hook tells the user when a copy setup made differs from this kit version's, as after a plugin update, and names /odyssey:setup", () => {
+test("the session-start hook tells the user when a copy setup made differs from this kit version's, as after a plugin update, and names /oncewright:setup", () => {
   const at = path.join(scratch, "copies-home");
   const claude = path.join(at, ".claude");
   mkdirSync(path.join(claude, "odyssey-peek"), { recursive: true });
@@ -658,7 +658,7 @@ test("the session-start hook tells the user when a copy setup made differs from 
   const run = (source) => hook("session-start.mjs", dir, start(source), { HOME: at, USERPROFILE: at });
   assert.equal(
     said(run("startup")).systemMessage,
-    `Odyssey: ${bar}, ${peek} and ${launcher} differ from this kit version's, so the old copies still run; /odyssey:setup refreshes them.`,
+    `Odyssey: ${bar}, ${peek} and ${launcher} differ from this kit version's, so the old copies still run; /oncewright:setup refreshes them.`,
   );
   assert.equal(context(run("startup")), undefined, "nothing for Claude");
   assert.equal(said(run("compact")).systemMessage, undefined, "not repeated after a compaction");
@@ -667,7 +667,7 @@ test("the session-start hook tells the user when a copy setup made differs from 
   writeFileSync(path.join(claude, "settings.json"), JSON.stringify({ statusLine: { type: "command", command: `node "${bar}"` } }));
   assert.equal(run("startup").stdout, "", "copies that match, and a mod the settings don't load: nothing");
   writeFileSync(launcher, "// edited\n");
-  assert.equal(said(run("resume")).systemMessage, `Odyssey: ${launcher} differs from this kit version's, so the old copy still runs; /odyssey:setup refreshes it.`);
+  assert.equal(said(run("resume")).systemMessage, `Odyssey: ${launcher} differs from this kit version's, so the old copy still runs; /oncewright:setup refreshes it.`);
 });
 
 test("the session-start hook says nothing when there is nothing to say", () => {

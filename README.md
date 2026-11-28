@@ -39,9 +39,11 @@ you can start keeps its description out of Claude's context.
 Around that it adds a CodeRabbit review loop with recorded verdicts, memory upkeep, and guard
 hooks, such as the one that blocks Claude's writes to secret files.
 
-**Names.** oncewright is the project and this repository. It installs as the plugin `odyssey`,
-shown as "Odyssey: oncewright" in Claude Code's menus, from the marketplace `odyssey-ai`, so
-every command starts with `/odyssey:`. This README calls it the kit.
+**Names.** oncewright is the project, this repository and the plugin, which Claude Code's menus
+show as "Odyssey: oncewright". It installs from the marketplace `odyssey-ai`, and every command
+starts with `/oncewright:`. Until 2.0.0 the plugin was named `odyssey` and its commands started
+with `/odyssey:`; [CHANGELOG.md](CHANGELOG.md) says how to move. It is built for Claude Code in
+a terminal. This README calls it the kit.
 
 **Built by Lincoln Powers ∙ Odyssey AI, Inc.** — [odysseystack.com](https://www.odysseystack.com)
 
@@ -64,17 +66,17 @@ About ten minutes, in a repo you can experiment in. Send each block as a message
    Then open the plugin's page:
 
    ```
-   /plugin install odyssey@odyssey-ai
+   /plugin install oncewright@odyssey-ai
    ```
 
    Install it there and close the panel: Claude Code loads the plugin into the session. If
-   `/odyssey:setup` is not listed yet, run `/reload-plugins`.
+   `/oncewright:setup` is not listed yet, run `/reload-plugins`.
 
    Or, in the terminal where you checked Node, one command adds the marketplace and installs
    the plugin, and the next session you start loads it (Claude Code 2.1.292 or later):
 
    ```
-   claude plugin install odyssey --marketplace OdysseyStack/oncewright
+   claude plugin install oncewright --marketplace OdysseyStack/oncewright
    ```
 
 2. **See a guard work.** Ask Claude to write `FOO=1` to `.env`. The secrets guard is on from
@@ -87,7 +89,7 @@ About ten minutes, in a repo you can experiment in. Send each block as a message
 3. **Fit it to the repo.** At the repo's root:
 
    ```
-   /odyssey:setup
+   /oncewright:setup
    ```
 
    It shows one filled-in proposal for you to confirm or change, then a dry run, and writes only
@@ -100,7 +102,7 @@ About ten minutes, in a repo you can experiment in. Send each block as a message
    hooks that run your commands. Then check the result:
 
    ```
-   /odyssey:setup doctor
+   /oncewright:setup doctor
    ```
 
    **From here on, sessions in this repo work differently.** A plan is made in slices, each a
@@ -118,7 +120,7 @@ About ten minutes, in a repo you can experiment in. Send each block as a message
 
 5. **Take one small change through the cycle.** Have Claude write a short plan for it in
    `docs/plans/`, with `**Status:** ACTIVE` in its first five lines (that header is how
-   `/odyssey:make-a-path` and `/odyssey:what-next` find an open plan), then ask it to make the
+   `/oncewright:make-a-path` and `/oncewright:what-next` find an open plan), then ask it to make the
    plan's first slice and commit it. Claude names the
    files the slice touches before its first edit, stays inside them, and marks the slice done in
    the plan; the commit runs the gate first.
@@ -162,13 +164,13 @@ drift was. Every guardrail in this kit answers one of these failures:
 - **A commit lands on a red gate.** The commit gate, a hook, runs the repo's gate stages before
   each commit Claude makes and blocks the commit while one fails, with no rule text for Claude
   to remember.
-- **A brand-new file slips past review.** `git diff` never shows it, so `/odyssey:review-me`
+- **A brand-new file slips past review.** `git diff` never shows it, so `/oncewright:review-me`
   reads untracked files in full beside the diff.
 - **Docs drift until they describe a system that no longer exists.** The gate's docs stage, a
   script that costs no model tokens, checks that every path, file, script and ADR they name
   exists.
 - **A rule sits in a file Claude never loads, or two instruction files disagree.**
-  `/odyssey:audit` lists which files Claude Code loads and when, and reads them for rules that
+  `/oncewright:audit` lists which files Claude Code loads and when, and reads them for rules that
   never reach Claude, claims the code disproves, and rules that contradict each other.
 - **Hand edits break lockfiles or overwrite logs meant to be append-only.** Two opt-in hooks
   block both; you name the files in `.claude/odyssey.json`.
@@ -211,7 +213,7 @@ file, and the next stage starts in a fresh or cleared session, or an agent with 
 context, that reads that file.** The plan
 lives in `docs/plans/`. Review findings and their verdicts live in `references/CR reviews/`.
 Decisions live in memory
-(`/odyssey:remember-session`), and the next session's opening message lives in
+(`/oncewright:remember-session`), and the next session's opening message lives in
 `directives/handoff/current.md`, with the last one read kept beside it as `previous.md`.
 
 Nothing depends on a session remembering a previous chat. Each session gets a full, fresh
@@ -223,36 +225,36 @@ handoff is the one file cleared once it is read.
 
 ## How the cycle works
 
-1. **Shape the idea.** Talk it through with Claude, or run `/odyssey:grill-me` on it: with no
+1. **Shape the idea.** Talk it through with Claude, or run `/oncewright:grill-me` on it: with no
    plan named, it asks one question at a time and keeps the answers as a short plan in
    `docs/grills/`, which step 2 can start from.
 2. **Plan.** Write the plan in `docs/plans/`.
-3. **Grill.** Stress-test the plan with `/odyssey:grill-me` before any work starts. It asks one
+3. **Grill.** Stress-test the plan with `/oncewright:grill-me` before any work starts. It asks one
    question at a time and writes each answer into the plan's `## Grilling record` before the
    next question, so a grilling cut short picks up where it stopped. Answers that change the
    plan go back into it.
 4. **Make each slice.** Each slice of the plan is made in the session, or by an agent you start
    for it, inside the files it names ([How a slice is made](#how-a-slice-is-made)): test-first
-   with `/odyssey:prove-it` where it fits, and, when you want a second look,
-   `/odyssey:review-me` against the repo's standards and the plan. Commits wait for your go, and
+   with `/oncewright:prove-it` where it fits, and, when you want a second look,
+   `/oncewright:review-me` against the repo's standards and the plan. Commits wait for your go, and
    so does the first push of a new branch.
 5. **Pre-push review (new branches, optional).** Before that first push, ask Claude to run
    CodeRabbit's CLI on the committed branch (`coderabbit review --committed --base <default
-   branch>`) and fix what it finds; `/odyssey:make-a-path` suggests this step when a branch has
+   branch>`) and fix what it finds; `/oncewright:make-a-path` suggests this step when a branch has
    commits and no PR. Nothing upstream is watching yet, so mistakes get caught before the
    push opens a PR, and CodeRabbit's PR reviews — which count against your plan's review
    limits — start from a cleaner first commit. Once a PR is open, skip the CLI: the PR bot
    reviews every push, and running both reviews the same diff twice.
-6. **Review loop.** Push, open the PR, and run `/odyssey:cr-triage` on it after each CodeRabbit
+6. **Review loop.** Push, open the PR, and run `/oncewright:cr-triage` on it after each CodeRabbit
    round (details below). Claude makes the accepted fixes and, once the gate passes, pushes them
    to the PR's branch without pausing, and the loop repeats until the PR is ready to merge. You
    merge it, or ask triage to merge it once it's ready (see "What triage does").
 
 Around the cycle:
 
-- **Between sessions.** `/odyssey:handoff write` leaves the next session its opening message,
-  and `/odyssey:handoff` picks it up. `/odyssey:remember-session` saves the decisions to memory,
-  and `/odyssey:index-it` keeps that memory tidy. Claude Code loads only the first 200 lines or
+- **Between sessions.** `/oncewright:handoff write` leaves the next session its opening message,
+  and `/oncewright:handoff` picks it up. `/oncewright:remember-session` saves the decisions to memory,
+  and `/oncewright:index-it` keeps that memory tidy. Claude Code loads only the first 200 lines or
   25 KB of the memory index, `MEMORY.md`, so once it passes 150 lines or 16 KB,
   remember-session runs index-it itself, which proposes a restructure for you to apply. That
   memory folder is the one Claude Code's auto memory writes to, used another way: auto memory
@@ -269,16 +271,16 @@ Around the cycle:
   skill or agent under `~/.claude` shadows one of the repo's own. The repo's own docs check
   (`docs.check`) runs after it in the same stage. Your own files under `~/.claude` and the
   managed ones are listed, never edited. A repo with no docs skips the stage.
-- **What Claude is told.** `/odyssey:audit`, which you start, answers three questions about the
+- **What Claude is told.** `/oncewright:audit`, which you start, answers three questions about the
   instruction files: which ones Claude Code loads and when, beside the load log
   (`hooks.loadLog`) of what did load; which rules sit in files that never load; and which claims
   the code disproves and which rules contradict each other. It reports each finding with its
   fix, and edits nothing.
-- **When something breaks.** `/odyssey:heal-me` builds a check that fails on the bug before
+- **When something breaks.** `/oncewright:heal-me` builds a check that fails on the bug before
   guessing at causes, then makes the fix in the session, with a regression test.
-- **A new procedure.** `/odyssey:create-directive` writes a repeatable process down as a
+- **A new procedure.** `/oncewright:create-directive` writes a repeatable process down as a
   directive in `directives/`.
-- **Schema changes.** `/odyssey:db-migration` generates, reviews and applies a migration with
+- **Schema changes.** `/oncewright:db-migration` generates, reviews and applies a migration with
   the tool in `db.*`, against a local database only. You run it yourself; a schema change you
   describe to it is made in the session and recorded.
 
@@ -302,10 +304,10 @@ passed between them is a file:
 
 | Step | You run | It reads | It writes |
 |---|---|---|---|
-| 1. Triage | `/odyssey:cr-triage #N` | the PR and CodeRabbit's latest review | `references/CR reviews/pr<N>-<slug>-round<K>.md` and its `.md.resolved` sibling |
+| 1. Triage | `/oncewright:cr-triage #N` | the PR and CodeRabbit's latest review | `references/CR reviews/pr<N>-<slug>-round<K>.md` and its `.md.resolved` sibling |
 | 2. Fix | a request to make the accepted fixes in the `.resolved` file | the `.resolved` verdicts and the findings file | the fix commit, pushed to the PR |
 
-**What triage does.** `/odyssey:cr-triage #N` waits for CodeRabbit to finish reviewing the
+**What triage does.** `/oncewright:cr-triage #N` waits for CodeRabbit to finish reviewing the
 latest push (it usually takes 3–4 minutes), then checks whether the PR is ready to merge: no new
 actionable findings since the last round, every nitpick, outside-diff comment and non-LGTM
 "additional comment" disposed, each accepted one fixed in a commit CodeRabbit has since
@@ -334,7 +336,7 @@ it to make the fixes itself (below) or to merge the PR.
 
 **What the verdicts mean.** An **accepted** finding is fixed in step 2. A **deferred** finding
 stays in the `.resolved` file with where it belongs (a phase, a milestone or an issue), and
-`/odyssey:what-next` lists it until then. A **rejected** finding keeps its reason in the
+`/oncewright:what-next` lists it until then. A **rejected** finding keeps its reason in the
 `.resolved` file and in the reply on its thread; nothing is written into the code.
 
 **The replies on GitHub.** Once a round is done, triage answers each inline finding's thread on
@@ -403,24 +405,24 @@ you what each step does.
 
 **By hand, one review round looks like this:**
 
-1. In a session, run `/odyssey:cr-triage #N`. It ends by naming the `.resolved` file, which
+1. In a session, run `/oncewright:cr-triage #N`. It ends by naming the `.resolved` file, which
    lists each finding and what to do about it.
 2. Have the fixes made: tell that session to make them, or open a fresh one and ask it to make
    the accepted fixes in the `.resolved` file. It makes each fix, runs the gate, then
    commits and pushes to the PR's branch.
 3. After CodeRabbit reviews the push, go back to step 1 for the next round.
 
-To carry context across a break, end a session with `/odyssey:handoff write` and start the
-next one with `/odyssey:handoff`. The [launcher](#the-launcher) does both at the wrap-up mark:
-[`/odyssey:wrap-up`](#wrap-up-and-the-launcher-recommended) writes the handoff, and the next
-session opens with `/odyssey:handoff`.
+To carry context across a break, end a session with `/oncewright:handoff write` and start the
+next one with `/oncewright:handoff`. The [launcher](#the-launcher) does both at the wrap-up mark:
+[`/oncewright:wrap-up`](#wrap-up-and-the-launcher-recommended) writes the handoff, and the next
+session opens with `/oncewright:handoff`.
 
 **Automated:** to skip the copy-and-paste between steps, say so in one line when you
 start triage:
 
 > automate #N until it's ready to merge
 
-`/odyssey:cr-triage` then chains the steps itself, round after round: it triages, hands the
+`/oncewright:cr-triage` then chains the steps itself, round after round: it triages, hands the
 `.resolved` file to one fixer agent, which makes the accepted fixes, runs the gate and
 pushes, then waits for CodeRabbit's next review and repeats. You don't write handoff messages or paste file paths.
 It still stops for you when:
@@ -447,7 +449,7 @@ takes its session's effort, so set it with `/effort` before the run.
 
 ## Wrap-up and the launcher (recommended)
 
-`/odyssey:wrap-up` closes a session so the next one can carry on. In this order, it stops the
+`/oncewright:wrap-up` closes a session so the next one can carry on. In this order, it stops the
 session's scheduled jobs and waits for its background agents to report, saves what the session
 decided and learned to memory and writes the next session's handoff, then tidies the memory
 index when the index is past its target. It asks only when the handoff file already holds
@@ -468,9 +470,9 @@ settings, for example `"ODYSSEY_WRAPUP_PCT": "50"`: it changes the percent, and 
 never passes 300k tokens.
 
 **The wrap-up band.** Past the mark, a band above the prompt says "Context 72% used" and offers
-**Wrap up** (key `2`), which runs `/odyssey:wrap-up`, and **Not now**. The band shows only in
+**Wrap up** (key `2`), which runs `/oncewright:wrap-up`, and **Not now**. The band shows only in
 sessions that loaded the kit, never over a survey, and not again in that session after either
-button. `/odyssey:setup` offers it. It's a mod, a plugin whose hooks run inside Claude Code and
+button. `/oncewright:setup` offers it. It's a mod, a plugin whose hooks run inside Claude Code and
 draw on its screen, as [peek](#peek-experimental) is: it loads from `~/.claude/odyssey-wrap-up`,
 a folder `CLAUDE_CODE_PLUGIN_DIRS` in your user settings names, so it needs Claude Code 2.1.288
 or newer and starts with your next session. To remove it, run
@@ -480,12 +482,12 @@ or newer and starts with your next session. To remove it, run
 
 A command you run instead of `claude`, one per repo, under the name you give it at setup. It
 opens the repo in Claude Code from any folder. Once a session passes the wrap-up mark, the kit
-asks Claude to run `/odyssey:wrap-up`; the launcher then ends that session and starts the next
-with `/odyssey:handoff`, which reads the handoff and carries on. Run `/odyssey:wrap-up` yourself
+asks Claude to run `/oncewright:wrap-up`; the launcher then ends that session and starts the next
+with `/oncewright:handoff`, which reads the handoff and carries on. Run `/oncewright:wrap-up` yourself
 at any point and the launcher picks it up the same way.
 
 ```
-ma                                # opens with /odyssey:handoff when a handoff or timer waits
+ma                                # opens with /oncewright:handoff when a handoff or timer waits
 ma "fix the flaky checkout test"  # or with your own first prompt
 ```
 
@@ -508,18 +510,18 @@ What it needs, and what it doesn't do:
 
 Setup writes the command to `~/.local/bin` and refuses a name your shell already knows. When that
 folder isn't on your PATH, it prints the line that adds it for your shell, and the full path to
-run until you open a new terminal. `/odyssey:setup status` names the repo's launcher. To remove
+run until you open a new terminal. `/oncewright:setup status` names the repo's launcher. To remove
 it, run `node <the kit's folder>/scripts/odyssey.mjs launcher remove <name>` in the repo.
 
 ## Finding your place: make-a-path and what-next
 
 Two skills read where the repo stands, from its files and git, and write nothing:
 
-- **`/odyssey:make-a-path`**: where you are with the work in front of you, and the one command
+- **`/oncewright:make-a-path`**: where you are with the work in front of you, and the one command
   that moves it on: a handoff to read, findings to triage, a branch to push,
   a plan to grill or its next slice. It prints **Here**, **Next**, at most two **Also** lines, and
   where the step should run.
-- **`/odyssey:what-next`**: for when you've lost your place across sessions. It lists every open
+- **`/oncewright:what-next`**: for when you've lost your place across sessions. It lists every open
   thread with the file it came from (uncommitted and unpushed work, unmerged branches, active
   plans, open grilling questions, deferred CodeRabbit findings, the CHANGELOG's unreleased
   section, the last handoff's open flags) and ranks three to pick up.
@@ -535,32 +537,32 @@ and their descriptions stay out of Claude's context.
 
 | Skill | What it does | Claude can start it |
 |---|---|---|
-| `/odyssey:grill-me` | Interviews you one question at a time to stress-test a plan or idea | Yes |
-| `/odyssey:prove-it` | Builds a check that can fail and reports what it shows: a failing test first, or a Confirmed, Denied or Can't tell verdict | Yes |
-| `/odyssey:try-it` | Builds a throwaway prototype that answers one design question, and records its verdict | No |
-| `/odyssey:shape-it` | Shapes a module's interface (depth, seams, adapters), designing it several ways | No |
-| `/odyssey:untangle` | Finds where tangled modules make change hard, ranks them in a report, and grills the one you pick into a plan | No |
-| `/odyssey:name-it` | Pins the project's terms down in `GLOSSARY.md`, and records hard-to-reverse decisions as ADRs | No |
-| `/odyssey:look-it-up` | Researches a question against primary sources in a background agent and saves the sourced findings to `docs/research/` | No |
-| `/odyssey:db-migration` | Generates, reviews and applies a schema migration with the repo's tool, to a local database only | No |
-| `/odyssey:mage` | Writes a bash script that walks a person through steps only they can do, checking each and resuming where it stopped | No |
-| `/odyssey:cr-triage` | Vets a PR's CodeRabbit findings, or a findings file, into accept, reject or defer, round after round | Yes |
-| `/odyssey:review-me` | Reviews changes since a fixed point against the repo's standards and against what the plan asked for | No |
-| `/odyssey:heal-me` | Builds a check that fails on a bug, then fixes it with a regression test | Yes |
-| `/odyssey:local-gate` | Runs every gate stage, CI's plus a docs check, and reports pass or fail per stage | No |
-| `/odyssey:audit` | Checks the repo's instruction files as a whole and reports a fix for each problem; edits nothing | No |
-| `/odyssey:wrap-up` | Closes a session: saves memory and writes the next session's handoff ([Wrap-up](#wrap-up-and-the-launcher-recommended)) | No |
-| `/odyssey:handoff` | Reads this session's opening message and empties the file, or with `write` leaves the next one | No |
-| `/odyssey:remember-session` | Saves this session's rulings, corrections, state and facts to memory | Yes |
-| `/odyssey:index-it` | Audits and restructures the memory store when its index grows past its target | No |
-| `/odyssey:make-a-path` | Says where the current work stands and the one command that moves it on | No |
-| `/odyssey:what-next` | Lists every open thread in the repo with the file it came from, and ranks three to pick up | No |
-| `/odyssey:which-one` | Says which kit skill or chain fits what you want, and why | Yes |
-| `/odyssey:today-junior` | Re-explains the last message in plain words, each term spelled out with the file it refers to | No |
-| `/odyssey:setup` | Sets up the kit in a repo; also `status` and `doctor` | No |
-| `/odyssey:create-directive` | Writes a repeatable process down as a directive in `directives/` | No |
-| `/odyssey:write-for-claude` | How to write files Claude follows (skills, CLAUDE.md, rules, directives) so it takes the same path every run | No |
-| `/odyssey:write-for-me` | Writes as you, in your voice, from a profile a quiz of real situations builds | No |
+| `/oncewright:grill-me` | Interviews you one question at a time to stress-test a plan or idea | Yes |
+| `/oncewright:prove-it` | Builds a check that can fail and reports what it shows: a failing test first, or a Confirmed, Denied or Can't tell verdict | Yes |
+| `/oncewright:try-it` | Builds a throwaway prototype that answers one design question, and records its verdict | No |
+| `/oncewright:shape-it` | Shapes a module's interface (depth, seams, adapters), designing it several ways | No |
+| `/oncewright:untangle` | Finds where tangled modules make change hard, ranks them in a report, and grills the one you pick into a plan | No |
+| `/oncewright:name-it` | Pins the project's terms down in `GLOSSARY.md`, and records hard-to-reverse decisions as ADRs | No |
+| `/oncewright:look-it-up` | Researches a question against primary sources in a background agent and saves the sourced findings to `docs/research/` | No |
+| `/oncewright:db-migration` | Generates, reviews and applies a schema migration with the repo's tool, to a local database only | No |
+| `/oncewright:mage` | Writes a bash script that walks a person through steps only they can do, checking each and resuming where it stopped | No |
+| `/oncewright:cr-triage` | Vets a PR's CodeRabbit findings, or a findings file, into accept, reject or defer, round after round | Yes |
+| `/oncewright:review-me` | Reviews changes since a fixed point against the repo's standards and against what the plan asked for | No |
+| `/oncewright:heal-me` | Builds a check that fails on a bug, then fixes it with a regression test | Yes |
+| `/oncewright:local-gate` | Runs every gate stage, CI's plus a docs check, and reports pass or fail per stage | No |
+| `/oncewright:audit` | Checks the repo's instruction files as a whole and reports a fix for each problem; edits nothing | No |
+| `/oncewright:wrap-up` | Closes a session: saves memory and writes the next session's handoff ([Wrap-up](#wrap-up-and-the-launcher-recommended)) | No |
+| `/oncewright:handoff` | Reads this session's opening message and empties the file, or with `write` leaves the next one | No |
+| `/oncewright:remember-session` | Saves this session's rulings, corrections, state and facts to memory | Yes |
+| `/oncewright:index-it` | Audits and restructures the memory store when its index grows past its target | No |
+| `/oncewright:make-a-path` | Says where the current work stands and the one command that moves it on | No |
+| `/oncewright:what-next` | Lists every open thread in the repo with the file it came from, and ranks three to pick up | No |
+| `/oncewright:which-one` | Says which kit skill or chain fits what you want, and why | Yes |
+| `/oncewright:today-junior` | Re-explains the last message in plain words, each term spelled out with the file it refers to | No |
+| `/oncewright:setup` | Sets up the kit in a repo; also `status` and `doctor` | No |
+| `/oncewright:create-directive` | Writes a repeatable process down as a directive in `directives/` | No |
+| `/oncewright:write-for-claude` | How to write files Claude follows (skills, CLAUDE.md, rules, directives) so it takes the same path every run | No |
+| `/oncewright:write-for-me` | Writes as you, in your voice, from a profile a quiz of real situations builds | No |
 
 ## Conventions the skills assume
 
@@ -572,8 +574,8 @@ The plugin's skills find their inputs at these fixed paths:
 | `.claude/rules/odyssey/` | The kit-owned rule | Yes |
 | `.claude/rules/{sensitive-data,hot-path}.md` | The project rules, each when your answers name something for it | Yes |
 | `directives/handoff/current.md` | The next session's opening message | No — setup writes it empty and ignores it |
-| `directives/handoff/previous.md` | The last message `/odyssey:handoff` read, kept as a record | No — setup ignores it |
-| `directives/handoff/timers.md` | Optional: one-shot timers `/odyssey:handoff` arms again in the next session | No — setup ignores it |
+| `directives/handoff/previous.md` | The last message `/oncewright:handoff` read, kept as a record | No — setup ignores it |
+| `directives/handoff/timers.md` | Optional: one-shot timers `/oncewright:handoff` arms again in the next session | No — setup ignores it |
 | `references/CR reviews/` | CodeRabbit findings files and their `.resolved` dispositions | No — setup ignores it |
 | `docs/plans/` | Implementation plans, each with `**Status:** ACTIVE` in its first five lines, and `CLOSED <sha>` once every slice has landed | Yes |
 | `docs/grills/` | A grilling's record when no plan was named | Yes |
@@ -598,24 +600,24 @@ Tested on macOS; CI also runs the automated tests on Linux and Windows.
   secrets guard's block when Node is missing 2.1.295 (an older release lets the calls through).
 - **Node.js 22 or later.** The hooks and the setup script are Node ESM scripts, and their tests
   use the built-in `node --test` runner. Node 20 reached end of life in April 2026.
-  `/odyssey:setup` checks for Node first, and each session start tells you when it is missing
+  `/oncewright:setup` checks for Node first, and each session start tells you when it is missing
   or older. Without a `node` command, from Claude Code 2.1.295 the secrets guard blocks every edit and
   shell command, so Claude can't edit files or run commands until you install Node or turn the kit off with
-  `claude plugin disable odyssey`.
+  `claude plugin disable oncewright`.
 - **git.** Setup runs only at the root of a git repo, and the skills and hooks read the repo
   through it.
 
 **For the review loop:**
 
-- **The [GitHub CLI](https://cli.github.com/)** (`gh`), signed in — `/odyssey:cr-triage` reads
+- **The [GitHub CLI](https://cli.github.com/)** (`gh`), signed in — `/oncewright:cr-triage` reads
   PRs and reviews through it.
 - **[CodeRabbit](https://www.coderabbit.ai/)** — the GitHub app on your repo for PR reviews,
   and, if you want a review before a PR exists, its CLI (`coderabbit`).
 
 **Optional:**
 
-- **Python 3** — for the memory survey script that `/odyssey:index-it` and
-  `/odyssey:remember-session` run. Without it, remember-session says it skipped its size check.
+- **Python 3** — for the memory survey script that `/oncewright:index-it` and
+  `/oncewright:remember-session` run. Without it, remember-session says it skipped its size check.
 - **Prettier and ESLint** as devDependencies, only if you switch `formatOnEdit` on. The
   formatter runs the nearest install from the edited file's folder up to the git root, so a
   workspace that installs them once at its root is covered. It does nothing without them, and
@@ -625,46 +627,56 @@ Tested on macOS; CI also runs the automated tests on Linux and Windows.
 
 ```
 /plugin marketplace add OdysseyStack/oncewright
-/plugin install odyssey@odyssey-ai
+/plugin install oncewright@odyssey-ai
 ```
 
 The first command registers the marketplace, named `odyssey-ai`, on your machine. The second
 installs the plugin at user scope, so it is on in every project there. For a team, install it
-once at project scope instead: `claude plugin install odyssey@odyssey-ai --scope project` records
+once at project scope instead: `claude plugin install oncewright@odyssey-ai --scope project` records
 it in `.claude/settings.json`, which you commit. Each teammate registers the marketplace on their
 own machine with the first command, and Claude Code tells them to install the plugin when it
-finds it enabled but missing. `claude plugin details odyssey` shows what the plugin adds to a
+finds it enabled but missing. `claude plugin details oncewright` shows what the plugin adds to a
 session.
 
-Each skill's command starts with the plugin's name, as in `/odyssey:handoff`, and you don't have
-to type all of it: in the terminal, `/hand` lists `/odyssey:handoff` in the `/` menu, and
-`/remem` lists `/odyssey:remember-session`.
+Each skill's command starts with the plugin's name, as in `/oncewright:handoff`, and you don't have
+to type all of it: in the terminal, `/hand` lists `/oncewright:handoff` in the `/` menu, and
+`/remem` lists `/oncewright:remember-session`.
 
-Then, in each repo, run `/odyssey:setup` (below). Without it the secrets guard and the zsh guard
+Then, in each repo, run `/oncewright:setup` (below). Without it the secrets guard and the zsh guard
 still work, the other hooks stay off, and a skill that reads the config falls back to its defaults.
 The cycle needs it: setup installs the rule the cycle follows and the handoff file sessions pass
 work through.
+
+### From Anthropic's plugin directory
+
+If the kit is listed in Anthropic's plugin directory on claude.ai, an install from there loads in
+Claude Code as `oncewright@synced`. That copy updates on its own when a new version syncs, unlike
+the marketplace install above, and `claude plugin disable oncewright@synced` turns it off. When
+`oncewright@odyssey-ai` is installed and enabled as well, Claude Code loads that one and reports
+the synced copy as not loaded, so a session never runs both.
 
 ### Updating and pinning
 
 - **Updates are yours to take.** A marketplace you added yourself doesn't auto-update unless you
   turn that on (`/plugin`, Marketplaces tab). To update by hand: refresh the listing with
   `/plugin marketplace update odyssey-ai`, then update the plugin with
-  `claude plugin update odyssey@odyssey-ai` in a shell, or **Update now** on the Installed tab of
-  `/plugin`. The new version loads in your next session. Then run `/odyssey:setup` again in each
+  `claude plugin update oncewright@odyssey-ai` in a shell, or **Update now** on the Installed tab of
+  `/plugin`. The new version loads in your next session. Then run `/oncewright:setup` again in each
   repo to upgrade the kit-owned rule it wrote there. The status bar, peek, the wrap-up band and
   the launcher run from copies outside the plugin, which an update leaves as they were; until
   setup refreshes them, each session start names the ones that differ.
 - **Pin a version** by adding the marketplace at a release tag:
-  `/plugin marketplace add OdysseyStack/oncewright#v1.0.0`. Release tags never move.
-  To roll back, pin the previous tag.
+  `/plugin marketplace add OdysseyStack/oncewright#v2.0.0`. Release tags never move.
+  Claude Code won't add the same marketplace again at another tag, so to move a pin or roll
+  back, remove it first with `/plugin marketplace remove odyssey-ai`, which uninstalls the
+  plugin, then add it at the other tag and install the plugin again.
 - **Every release** bumps `version` in the plugin manifest, which is how Claude Code sees an
   update, and [CHANGELOG.md](CHANGELOG.md) names every hook that changed.
 
 ### Turning it off
 
 In a session, `/plugin` (Installed tab) disables the plugin. From a shell,
-`claude plugin disable odyssey@odyssey-ai --scope project` turns it off for everyone in the
+`claude plugin disable oncewright@odyssey-ai --scope project` turns it off for everyone in the
 current repo, and `--scope local` for you alone. Everything the plugin adds goes with it, the
 secrets guard included: that is deliberately the only way to switch the guard off in a repo
 where editing `.env` is the job.
@@ -676,7 +688,7 @@ them out.
 
 Remove the machine extras first, while the kit's script is still installed. Its folder, written
 `<the kit's folder>` in this README, is the `installPath` that `claude plugin list --json` shows
-for `odyssey@odyssey-ai`.
+for `oncewright@odyssey-ai`.
 
 1. In each repo with a launcher, run `node <the kit's folder>/scripts/odyssey.mjs launcher remove
    <name>`. In each repo where you approved commands, run
@@ -684,9 +696,9 @@ for `odyssey@odyssey-ai`.
 2. From any folder, remove the status bar and its rows, the tips, peek and the wrap-up band:
    `bar remove`, `tips remove`, `mod remove peek` and `mod remove wrap-up`, each run as
    `node <the kit's folder>/scripts/odyssey.mjs <command>`.
-3. Uninstall: `claude plugin uninstall odyssey@odyssey-ai` (add `--scope project` if you
+3. Uninstall: `claude plugin uninstall oncewright@odyssey-ai` (add `--scope project` if you
    installed it there), then `claude plugin marketplace remove odyssey-ai`.
-4. What `/odyssey:setup` wrote stays in each repo, and the kit's rules there keep loading in
+4. What `/oncewright:setup` wrote stays in each repo, and the kit's rules there keep loading in
    every session, naming skills that are gone. Delete what you don't keep as your own:
    - `.claude/rules/odyssey/`, and `sensitive-data.md` and `hot-path.md` beside it, when setup
      wrote them;
@@ -703,7 +715,7 @@ for `odyssey@odyssey-ai`.
    whose name starts with `peek_` in `plugins/store/`. Last, a launcher's command in
    `~/.local/bin`.
 
-## Fitting it to a repo: `/odyssey:setup`
+## Fitting it to a repo: `/oncewright:setup`
 
 Run it once at the root of a git repo. It shows one proposal for the project, filled in from
 what it finds in `package.json` (or, without one, in the repo's own manifest and task runner)
@@ -744,7 +756,7 @@ question of its own that proposes one no command here has yet: a command in `~/.
 the launcher itself in `~/.claude/odyssey-launch.mjs`.
 
 **Kit-owned and project-owned.** The stamped rule, `primary.md`, belongs to the kit: re-running
-`/odyssey:setup` after an update replaces it when it is untouched and out of date. A rule you
+`/oncewright:setup` after an update replaces it when it is untouched and out of date. A rule you
 edited is kept, its diff shown, and replaced only if you approve it. A rule you deleted is
 offered back the same way, unless the whole `.claude/rules/odyssey/` folder is gone: setup then
 writes it as on a first run. To take a rule over for good, remove its stamp line: the kit then
@@ -783,10 +795,10 @@ settings, shared with everyone who works on it.
 
 ### Status and doctor
 
-- `/odyssey:setup status` — the hooks on in this repo, each configured command's trust, the
+- `/oncewright:setup status` — the hooks on in this repo, each configured command's trust, the
   config version, whether the kit-owned rule is up to date, edited or missing, and whether a
   handoff message is waiting, without showing it.
-- `/odyssey:setup doctor` — Node 22 or later; the config valid against the bundled schema, with
+- `/oncewright:setup doctor` — Node 22 or later; the config valid against the bundled schema, with
   nothing in it that silently does nothing: a typecheck gate that is on names its command,
   `formatOnEdit` finds Prettier, and each `srcDirs` and `testDirs` entry is a folder in the repo,
   spelled as on disk; each command a switched-on hook runs is trusted, or the approve command
@@ -809,9 +821,9 @@ file switches the opt-in hooks off and shows one notice, so a bad config never l
 | `$schema` | The schema's URL, for editors; setup writes it | — |
 | `project` | The project's name | none |
 | `srcDirs`, `testDirs` | Source and test directories | `["src"]`, `["test"]` |
-| `gate.stages` | The stages `/odyssey:local-gate` runs, and the commit gate before each commit, each `{ "name", "command" }` | for local-gate, the `package.json` scripts; the commit gate needs them named |
+| `gate.stages` | The stages `/oncewright:local-gate` runs, and the commit gate before each commit, each `{ "name", "command" }` | for local-gate, the `package.json` scripts; the commit gate needs them named |
 | `gate.fix` | The auto-fix commands its `fix` mode runs first | none |
-| `db.schemaFile`, `db.seedFile`, `db.generate`, `db.migrate`, `db.seed` | The migration flow `/odyssey:db-migration` drives | none: the skill says there is no migration flow |
+| `db.schemaFile`, `db.seedFile`, `db.generate`, `db.migrate`, `db.seed` | The migration flow `/oncewright:db-migration` drives | none: the skill says there is no migration flow |
 | `docs.plan` | A plan outside `docs/plans/`, which make-a-path and what-next read too | none |
 | `docs.check` | The repo's own docs check, which the gate's docs stage runs after the kit's | none |
 | `protect.secrets` | Extra secret-file patterns, added to the guard's defaults | none |
@@ -857,7 +869,7 @@ the shell syntax Claude Code's safety check refuses ([Hooks](#hooks)).
 
 ## The status bar and the theme
 
-Two of the extras `/odyssey:setup` offers for your machine, each with yes recommended, are a
+Two of the extras `/oncewright:setup` offers for your machine, each with yes recommended, are a
 status bar that shows what the session is using as you work, and spinner tips about the kit. A plugin
 can't switch on a status line or tips by itself, so setup asks. Both go in your user settings,
 `~/.claude/settings.json`, so they show in every project on this computer and are never
@@ -880,7 +892,7 @@ and free ones in navy.
 | `ctx` | How full Claude's context window is, as Claude Code reports it. Claude Code counts input tokens only, so a reply counts once the next request sends it back. Before the first reply it reads 0%. The `│` is the wrap-up mark. |
 | `Opus 5.5 · max` | The model and the effort level, as Claude Code reports them. |
 | the cost | An estimate of what the session has cost so far, and who pays: see [The cost](#the-cost). |
-| `handoff waiting` | Shown in gold while the repo's handoff file holds a message for the next session, which `/odyssey:handoff` reads. |
+| `handoff waiting` | Shown in gold while the repo's handoff file holds a message for the next session, which `/oncewright:handoff` reads. |
 | `5h`, `1w` | How much of your plan's five-hour and weekly usage limits is used, and when each starts again in your computer's local time: the five-hour one as a time of day (`4:10pm`), the weekly one with its day (`Mon 9am`). Claude Code sends these on Pro and Max plans, and only after Claude's first reply in a session; until then the row is left out. A bar turns gold at 80%. Claude Code sends no monthly figure, so the bar shows none. |
 | `spend` | Behind a Claude apps gateway that sets you a spend limit: how much of it is used, which can pass 100%, and when it starts again. Gold at 80%, like the plan's limits. |
 
@@ -904,7 +916,7 @@ Code shows at the row's right end can cut it short.
 
 **The wrap-up mark.** Past the mark (35% of the context window, never past 300k tokens), the
 context bar turns gold and, in a repo setup has fitted (one with `directives/handoff/`), the
-messages say `wrap up: /odyssey:wrap-up`. What that command does, why the mark sits there and how
+messages say `wrap up: /oncewright:wrap-up`. What that command does, why the mark sits there and how
 to move it are in [Wrap-up and the launcher](#wrap-up-and-the-launcher-recommended).
 
 **[ODYSSEY] and ponytail.** A status line you had before setup stays in front of the bar,
@@ -939,15 +951,15 @@ On a narrow terminal the first two shorten to `plan ≈ $1.84` and `API ≈ $1.8
 While Claude works, Claude Code shows a tip in the spinner line. Setup offers these about the kit,
 added to Claude Code's own tips, which stay:
 
-- Ending a session? `/odyssey:wrap-up` saves what this session decided and learned to memory,
+- Ending a session? `/oncewright:wrap-up` saves what this session decided and learned to memory,
   then writes the next session's handoff.
-- Something broke? `/odyssey:heal-me` builds a check that fails on the bug, makes the fix with a
+- Something broke? `/oncewright:heal-me` builds a check that fails on the bug, makes the fix with a
   regression test, and records what was learned.
-- `/odyssey:setup status` shows which of the kit's hooks are on in this repo, and whether a
+- `/oncewright:setup status` shows which of the kit's hooks are on in this repo, and whether a
   handoff is waiting.
-- CodeRabbit reviewed your PR? Run `/odyssey:cr-triage` with its number: it checks each finding
+- CodeRabbit reviewed your PR? Run `/oncewright:cr-triage` with its number: it checks each finding
   against the code and accepts, rejects or defers it, or reports the PR ready to merge.
-- A process you keep explaining? `/odyssey:create-directive` writes it down in `directives/`
+- A process you keep explaining? `/oncewright:create-directive` writes it down in `directives/`
   from the kit's template: its goal, inputs, outputs, steps and edge cases.
 - The kit's secrets guard blocks Claude's writes to `.env` files, private keys and other secret
   files. To protect more, add patterns to `protect.secrets` in `.claude/odyssey.json`.
@@ -959,7 +971,7 @@ They're in your user settings under `spinnerTipsOverride`, each with an `id` tha
 
 The kit ships a color theme, Odyssey, made for dark terminals. Nothing turns it on: setup doesn't
 ask about it, and Claude Code keeps the theme you use. To try it, run `/theme` and pick Odyssey,
-marked as from the odyssey plugin; to go back, run `/theme` again. On a light background, keep a
+marked as from the oncewright plugin; to go back, run `/theme` again. On a light background, keep a
 light theme: there is no light version.
 
 The theme recolors Claude Code itself, not text a status-line script colors on its own: the bar
@@ -974,7 +986,7 @@ in a session the launcher started: the session's id, the context's percentage an
 size, in `~/.claude/odyssey-launch/`, where the kit's Stop hook reads them. It's one Node script,
 which setup copies to `~/.claude/odyssey-statusline.mjs`: a copy, so it keeps working when the
 plugin updates. Setup replaces it whenever this kit version's copy
-differs, so don't edit it. `/odyssey:setup doctor` checks that it's there, and notes when it
+differs, so don't edit it. `/oncewright:setup doctor` checks that it's there, and notes when it
 differs from this kit version's.
 
 ### Removing the bar and the tips
@@ -997,7 +1009,7 @@ block, delete it yourself. Your settings as they were before setup's first edit 
 ## Peek (experimental)
 
 Peek shows a file in a pane inside Claude Code, so you can read it without minimizing the session window.
-`/odyssey:setup` offers it. It needs Claude Code 2.1.288 or newer.
+`/oncewright:setup` offers it. It needs Claude Code 2.1.288 or newer.
 
 - `/peek <path>` shows a file from this repo or one of its worktrees: Markdown, code with line
   numbers, CSV as a table, JSON, the text of a PDF or Word file, a picture as a preview drawn in
@@ -1044,7 +1056,7 @@ peek's secret-file patterns follow the kit's.
 ### Removing peek
 
 Run `node <the kit's folder>/scripts/odyssey.mjs mod remove peek`, where the kit's folder is the
-`installPath` that `claude plugin list --json` shows for `odyssey@odyssey-ai`. It takes
+`installPath` that `claude plugin list --json` shows for `oncewright@odyssey-ai`. It takes
 `~/.claude/odyssey-peek` out of `CLAUDE_CODE_PLUGIN_DIRS`, deleting the key when nothing else is
 left in it, and deletes the folder. By hand, it's those two steps. Peek's scratch files and its
 store of approved folders stay; [Removing it](#removing-it), step 5, names them.
@@ -1061,16 +1073,16 @@ fires.
 
 | Hook | Fires | Does | On | When it fails |
 |---|---|---|---|---|
-| `node-check` | when a session starts, resumes, is cleared or is compacted | prints nothing when `node` is 22 or later; otherwise shows you that the kit's hooks need Node.js 22 or later, that without `node` the secrets guard blocks every edit and shell command (Claude Code 2.1.295 or later), and that `claude plugin disable odyssey` turns the kit off. On Windows it runs under Git Bash, which Git for Windows installs | always | open |
+| `node-check` | when a session starts, resumes, is cleared or is compacted | prints nothing when `node` is 22 or later; otherwise shows you that the kit's hooks need Node.js 22 or later, that without `node` the secrets guard blocks every edit and shell command (Claude Code 2.1.295 or later), and that `claude plugin disable oncewright` turns the kit off. On Windows it runs under Git Bash, which Git for Windows installs | always | open |
 | `session-start` | when a session starts, resumes, is cleared or is compacted | tells Claude, before its first turn, that the session was compacted or that a handoff message is waiting, without reading the message to it; and shows you a line for a waiting handoff, and one naming any copy setup made outside the plugin (the status bar, a mod, the launcher) that differs from this kit version's, except after a compaction | always | open |
-| `load-log` | when Claude Code loads an instruction file: a `CLAUDE.md`, a rule, or a file one of them imports | writes one line naming the file, the session and why it loaded to `~/.claude/odyssey-loads/`, which the docs check and `/odyssey:audit` read; past 256 KB the log starts over. An `AGENTS.md` that Claude Code reads without an import sends no load event, so the log never lists it | `hooks.loadLog` | open: Claude Code ignores its result |
+| `load-log` | when Claude Code loads an instruction file: a `CLAUDE.md`, a rule, or a file one of them imports | writes one line naming the file, the session and why it loaded to `~/.claude/odyssey-loads/`, which the docs check and `/oncewright:audit` read; past 256 KB the log starts over. An `AGENTS.md` that Claude Code reads without an import sends no load event, so the log never lists it | `hooks.loadLog` | open: Claude Code ignores its result |
 | `protect-env`, the secrets guard | before Edit, Write, MultiEdit, NotebookEdit, Bash, PowerShell and the MCP file tools | blocks a write to a secret file, and keeps Claude's tools off the trust file and the approve command | always | closed: an error inside it blocks, and so does a failure to start or a timeout (Claude Code 2.1.295 or later) |
-| `protect-managed` | before Edit, Write, MultiEdit, NotebookEdit | blocks edits to a file `/odyssey:setup` stamped | always | open |
+| `protect-managed` | before Edit, Write, MultiEdit, NotebookEdit | blocks edits to a file `/oncewright:setup` stamped | always | open |
 | `bash-guard` | before Bash and PowerShell | the zsh guard: blocks a Bash command that uses zsh's `${(P)…}` or `${(f)…}`, which Claude Code's safety check refuses, and names the plain test to use. The commit gate: before a `git commit` (`git -C <dir> commit` and a commit in a chain included), runs `gate.stages` and the docs stage, every one to its end, once trusted, and blocks the commit with the failing stages' names and the end of their output; a green gate is silent | the zsh guard always; the commit gate when `gate.stages` is set, unless `hooks.commitGate` is `false` | open |
 | `protect-manifest` | before Edit, Write, MultiEdit, NotebookEdit | blocks hand edits to `package.json`, the npm, yarn and pnpm lockfiles, and `protect.manifests` | `hooks.protectManifest` | open |
 | `protect-append-only` | before Edit, Write, MultiEdit, NotebookEdit | blocks any edit to `protect.readOnly`, and anything but an append to `protect.appendOnly` | `hooks.protectAppendOnly` | open |
 | `post-edit` | after Edit, Write, MultiEdit | formats the edited file with the repo's own Prettier and ESLint (`hooks.formatOnEdit`, once trusted), then flags relative imports without a `.js` extension in TypeScript under `srcDirs` and `testDirs` (`hooks.esmImportExtension`) | each switch | open |
-| `wrap-up-stop` | when Claude stops, in a session the [launcher](#the-launcher) started | past the wrap-up mark, asks Claude to run `/odyssey:wrap-up`, never twice in a row; after wrap-up's last step, tells the launcher to start the next session, once no background agent, workflow, teammate, shell task or Monitor is still running | in sessions the launcher started | open |
+| `wrap-up-stop` | when Claude stops, in a session the [launcher](#the-launcher) started | past the wrap-up mark, asks Claude to run `/oncewright:wrap-up`, never twice in a row; after wrap-up's last step, tells the launcher to start the next session, once no background agent, workflow, teammate, shell task or Monitor is still running | in sessions the launcher started | open |
 | `typecheck-gate` | when Claude stops while the working tree holds uncommitted TypeScript changes under `srcDirs` or `testDirs` | runs `hooks.typecheckGate.command`, once trusted; errors send Claude back to fix them, with the end of a long report kept, and a second failure yields to you. A change committed before the stop is not checked here: the commit gate covers commits | `hooks.typecheckGate.enabled` | open |
 
 **Fail closed, fail open.** Claude Code lets a call through when a hook crashes, can't start (no
@@ -1130,7 +1142,7 @@ holds `;`, `|`, `&` or parentheses stays one argument, and a command continued o
 lines is read as one: a line ending in a backslash in Bash, or a backtick in PowerShell. Reading
 a secret is left alone: the rule is about writing them. How Claude reads one without printing it
 is a rule, not a hook: the credentials section of `.claude/rules/sensitive-data.md`, which
-`/odyssey:setup` writes. The guard errs toward blocking, so a command that merely quotes one of
+`/oncewright:setup` writes. The guard errs toward blocking, so a command that merely quotes one of
 these writes is blocked with it; make such an edit through the Write tool, whose branch reads
 the real path.
 
@@ -1146,13 +1158,13 @@ plugin's own files nor Claude Code's settings. The known ways around it:
   runs a repo's committed settings apply without a trust prompt.
 - **An edited hook script** in the plugin's installed copy, or an edited file in peek's copy,
   `~/.claude/odyssey-peek`, whose code runs inside Claude Code with no guard checking it;
-  `/odyssey:setup doctor` fails a peek that differs from the kit's.
+  `/oncewright:setup doctor` fails a peek that differs from the kit's.
 - **Interpreter one-liners** (`node -e`, `python -c`) that open a secret file themselves, which
   the command branch can't see.
 
 To enforce a guard across an organization, use Claude Code's managed settings: they can limit
 hooks to those from managed settings and force-enabled plugins, and a repo or a session can't
-turn them off. `/odyssey:setup doctor` reports a `disableAllHooks` setting when it finds one.
+turn them off. `/oncewright:setup doctor` reports a `disableAllHooks` setting when it finds one.
 
 ### Known limits
 
@@ -1224,7 +1236,7 @@ message or a heredoc body (use `git commit -F` or `--body-file` instead); `ls -o
   Windows the command it started keeps running until it finishes on its own.
 - The plugin's files are LF (`.gitattributes` pins it). A kit-owned rule's stamp hashes the file
   with line endings normalized, so a CRLF checkout of your repo still reads as untouched.
-- `/odyssey:index-it`, and `/odyssey:remember-session`'s size check, need a `python3` command on
+- `/oncewright:index-it`, and `/oncewright:remember-session`'s size check, need a `python3` command on
   the PATH.
 - Peek's folder is added to `CLAUDE_CODE_PLUGIN_DIRS` with `;` between folders, the separator
   Claude Code reads that list with on Windows. A `.env` saved in peek's editor is swapped in by
@@ -1237,8 +1249,8 @@ message or a heredoc body (use `git commit -F` or `--body-file` instead); `ls -o
 
 The kit sends nothing and fetches nothing itself. Network access comes only from what Claude
 runs for you, such as `gh` and CodeRabbit's CLI in the review loop, your own gate commands, and
-the web pages a skill like `/odyssey:look-it-up` reads through Claude Code's own tools. The page
-`/odyssey:untangle` writes loads Tailwind and Mermaid from their CDNs when you open it in a
+the web pages a skill like `/oncewright:look-it-up` reads through Claude Code's own tools. The page
+`/oncewright:untangle` writes loads Tailwind and Mermaid from their CDNs when you open it in a
 browser, and an editor that fetches the config's `$schema` URL is the editor's doing.
 
 What runs on your machine, part by part:
@@ -1268,7 +1280,7 @@ What runs on your machine, part by part:
   whether a name is taken, so your shell's startup files run too, even if you add no launcher.
 - **Peek:** the readers its section lists under What it runs, each with a time limit and never
   through a shell. The wrap-up band runs no program: its Wrap up button sends
-  `/odyssey:wrap-up`.
+  `/oncewright:wrap-up`.
 - **Your user settings:** each machine extra you pick in setup edits `~/.claude/settings.json`,
   or the one in the folder `CLAUDE_CONFIG_DIR` names, after saving it once as
   `settings.json.before-odyssey`:
@@ -1332,7 +1344,7 @@ same pressure while the code is being written: the standard library before a dep
 native feature before a library, one line before fifty, and a question of whether the change
 needs to exist at all. Together they close the loop: the kit limits where Claude may write, and
 ponytail limits how much. The kit never bundles it or declares it as a dependency, because it is
-a separate project under its own license; `/odyssey:setup` offers its two install commands, and
+a separate project under its own license; `/oncewright:setup` offers its two install commands, and
 you decide.
 
 ## Companion skills
@@ -1362,7 +1374,7 @@ exception, and part of where the kit started: the ones that fit are rebuilt insi
 - **A second model taking notes** — nothing runs beside the session to watch it or spend
   tokens on it: the session itself writes memory and the handoff, at wrap-up or when you ask. A
   waiting handoff never reaches Claude on its own either: the session-start hook says one is
-  waiting, and it becomes instructions only through `/odyssey:handoff`, which you type or the
+  waiting, and it becomes instructions only through `/oncewright:handoff`, which you type or the
   launcher starts a session with.
 
 ## Security
@@ -1380,7 +1392,7 @@ Where one of them took a line from someone else's work, the sections after this 
 **Long work that carries on by itself across sessions**
 
 - The wrap-up mark (35% of the context window, never past 300k tokens; `ODYSSEY_WRAPUP_PCT`
-  sets the percent) and `/odyssey:wrap-up`: one
+  sets the percent) and `/oncewright:wrap-up`: one
   command that stops the session's scheduled jobs, waits for its background agents, saves its
   memory and writes the next session's handoff, then tidies the memory index when it is past
   its target.
@@ -1388,24 +1400,24 @@ Where one of them took a line from someone else's work, the sections after this 
   starts it by itself in a session the launcher started.
 - The launcher: one command per repo that closes a session at the mark and starts the next on
   its handoff, with nobody at the keyboard.
-- The handoff relay: one file holds the next session's opening message, `/odyssey:handoff`
+- The handoff relay: one file holds the next session's opening message, `/oncewright:handoff`
   reads and releases it or writes the next one, and the session-start hook says when one is
   waiting, without reading it, or when the session was compacted. One-shot timers that must
-  fire in a later session wait in `directives/handoff/timers.md`, and `/odyssey:handoff` arms
+  fire in a later session wait in `directives/handoff/timers.md`, and `/oncewright:handoff` arms
   them again.
 
 **Memory that keeps itself current**
 
-- `/odyssey:remember-session`: saves each session's rulings, corrections, state and facts,
+- `/oncewright:remember-session`: saves each session's rulings, corrections, state and facts,
   updating the memory files that already cover them.
-- `/odyssey:index-it` and its survey script: audit the memory store and keep its index under
+- `/oncewright:index-it` and its survey script: audit the memory store and keep its index under
   its target.
 - The load log: one line for every instruction file Claude Code loads, naming the session and
   why it loaded.
 
 **The CodeRabbit review cycle**
 
-- `/odyssey:cr-triage` and its vetting procedure: every finding becomes an accept, defer or
+- `/oncewright:cr-triage` and its vetting procedure: every finding becomes an accept, defer or
   reject verdict, recorded in the `.resolved` file and answered on its thread; each learning
   CodeRabbit saved under a rejection or a deferral is named, with where to edit it; open items
   come first and the verdict last.
@@ -1421,7 +1433,7 @@ Where one of them took a line from someone else's work, the sections after this 
   git, and how a reply ends.
 - Planned work that stays inside the files its plan names, with any file changed outside them
   named in Claude's reply.
-- `/odyssey:local-gate`: runs every gate stage, CI's plus the docs stage, and says
+- `/oncewright:local-gate`: runs every gate stage, CI's plus the docs stage, and says
   INDETERMINATE when a check didn't run.
 - The docs check: a script, costing no model tokens, that checks every path, file, script and
   ADR the docs name exists.
@@ -1431,19 +1443,19 @@ Where one of them took a line from someone else's work, the sections after this 
   edits, shell commands, PowerShell and MCP file tools, symlinks included; and the guards for
   the files setup stamped, for manifests and lockfiles, and for read-only and append-only files.
 - The zsh guard, the post-edit formatter and import check, and the typecheck gate.
-- `/odyssey:audit`: which instruction files load and when, rules that never load, claims the
+- `/oncewright:audit`: which instruction files load and when, rules that never load, claims the
   code disproves, and rules that clash.
-- `/odyssey:db-migration`: a schema migration made, reviewed and applied with the repo's own
+- `/oncewright:db-migration`: a schema migration made, reviewed and applied with the repo's own
   tool, to a local database only.
 
 **Finding your place**
 
-- `/odyssey:make-a-path`, `/odyssey:what-next`, and the script's `next` and `open`, which read
+- `/oncewright:make-a-path`, `/oncewright:what-next`, and the script's `next` and `open`, which read
   where the work stands from the repo instead of from memory.
 
 **Setup, and your machine**
 
-- `/odyssey:setup`: an interview, a dry run, then the rule, the config and the handoff file,
+- `/oncewright:setup`: an interview, a dry run, then the rule, the config and the handoff file,
   created without overwriting what's there; rerun it to upgrade the kit's rule and retire what
   builds before this release left; `status` and `doctor`.
 - The config, `.claude/odyssey.json`, with its schema; the project rules; and the trust model,
@@ -1453,7 +1465,7 @@ Where one of them took a line from someone else's work, the sections after this 
 
 **Writing**
 
-- `/odyssey:write-for-me`: writes as you, from a profile a quiz of real situations builds.
+- `/oncewright:write-for-me`: writes as you, from a profile a quiz of real situations builds.
 
 **Proof**
 
@@ -1461,17 +1473,17 @@ Where one of them took a line from someone else's work, the sections after this 
   that none was skipped; and the [benchmark](#the-benchmark), published with its harness and
   data.
 
-**Our skills:** `/odyssey:cr-triage`, `/odyssey:local-gate`, `/odyssey:wrap-up`,
-`/odyssey:handoff`, `/odyssey:remember-session`, `/odyssey:index-it`, `/odyssey:make-a-path`,
-`/odyssey:what-next`, `/odyssey:audit`, `/odyssey:db-migration`, `/odyssey:setup` and
-`/odyssey:write-for-me`. `/odyssey:create-directive` is ours too; the directive format it writes
+**Our skills:** `/oncewright:cr-triage`, `/oncewright:local-gate`, `/oncewright:wrap-up`,
+`/oncewright:handoff`, `/oncewright:remember-session`, `/oncewright:index-it`, `/oncewright:make-a-path`,
+`/oncewright:what-next`, `/oncewright:audit`, `/oncewright:db-migration`, `/oncewright:setup` and
+`/oncewright:write-for-me`. `/oncewright:create-directive` is ours too; the directive format it writes
 follows Nick Saraev's DOE framework, below. In the 13 skills rebuilt from Matt Pocock's, what
 each table in [CREDITS.md](CREDITS.md) lists as added and evolved is ours too.
 
 ### Nick Saraev's DOE framework
 
-The directive format that `/odyssey:create-directive` writes and the self-annealing loop in
-`/odyssey:heal-me` come from Nick Saraev's DOE ("agentic workflows") framework.
+The directive format that `/oncewright:create-directive` writes and the self-annealing loop in
+`/oncewright:heal-me` come from Nick Saraev's DOE ("agentic workflows") framework.
 
 ### Built from Matt Pocock's skills
 
@@ -1482,21 +1494,21 @@ to install his pack beside the kit. Each one names its source in its first lines
 
 | Kit skill | From his |
 |---|---|
-| `/odyssey:grill-me` | `grilling`, `grill-with-docs`, `to-questionnaire` and `to-spec` |
-| `/odyssey:name-it` | `domain-modeling` |
-| `/odyssey:prove-it` | `tdd` |
-| `/odyssey:heal-me` | `diagnosing-bugs`, around the self-annealing loop from Nick Saraev's DOE framework |
-| `/odyssey:review-me` | `code-review` |
-| `/odyssey:shape-it` | `codebase-design` |
-| `/odyssey:untangle` | `improve-codebase-architecture` |
-| `/odyssey:try-it` | `prototype` |
-| `/odyssey:look-it-up` | `research` |
-| `/odyssey:today-junior` | `wait-what` |
-| `/odyssey:write-for-claude` | `writing-for-agents` |
-| `/odyssey:mage` | `wizard` |
-| `/odyssey:which-one` | `ask-matt` |
+| `/oncewright:grill-me` | `grilling`, `grill-with-docs`, `to-questionnaire` and `to-spec` |
+| `/oncewright:name-it` | `domain-modeling` |
+| `/oncewright:prove-it` | `tdd` |
+| `/oncewright:heal-me` | `diagnosing-bugs`, around the self-annealing loop from Nick Saraev's DOE framework |
+| `/oncewright:review-me` | `code-review` |
+| `/oncewright:shape-it` | `codebase-design` |
+| `/oncewright:untangle` | `improve-codebase-architecture` |
+| `/oncewright:try-it` | `prototype` |
+| `/oncewright:look-it-up` | `research` |
+| `/oncewright:today-junior` | `wait-what` |
+| `/oncewright:write-for-claude` | `writing-for-agents` |
+| `/oncewright:mage` | `wizard` |
+| `/oncewright:which-one` | `ask-matt` |
 
-`/odyssey:cr-triage` and `/odyssey:handoff` are ours, and took a line or two from his `pr` and
+`/oncewright:cr-triage` and `/oncewright:handoff` are ours, and took a line or two from his `pr` and
 `handoff`. What each of the 13 rebuilt skills kept, added, removed and changed, and why, is in
 [CREDITS.md](CREDITS.md), with his license.
 

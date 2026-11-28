@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The Odyssey status bar. /odyssey:setup copies this file to ~/.claude/odyssey-statusline.mjs and
+// The Odyssey status bar. /oncewright:setup copies this file to ~/.claude/odyssey-statusline.mjs and
 // names it in the user setting `statusLine`, for which it prints up to three rows. Claude Code
 // passes it its JSON on stdin.
 //
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 const CELLS = 20; // the bars on the bar's own rows
 const ROW_CELLS = 10; // a bar on a narrow terminal
 const LIMIT_WARM = 80; // a limit's bar turns gold from here
-// Past the mark, /odyssey:wrap-up: ODYSSEY_WRAPUP_PCT, else 35% of the window, and never past
+// Past the mark, /oncewright:wrap-up: ODYSSEY_WRAPUP_PCT, else 35% of the window, and never past
 // 300k tokens when the window's size is known, since more context means more mistakes whatever
 // the window. Every reader of the mark agrees: launch.mjs and mods/wrap-up keep copies.
 const CEILING = 300000;
@@ -183,7 +183,7 @@ export function render(data, prev = "", env = process.env, now = Date.now()) {
   // Only where setup made the handoff folder, which it has git ignore.
   const setUp = Boolean(root) && existsSync(path.join(root, "directives", "handoff"));
   const hint = (text) => (setUp && Number(ctx) >= mark ? [`${fg(GOLD)}${text}${RESET}`] : []);
-  const full = [...tagged, ...hint("wrap up: /odyssey:wrap-up")];
+  const full = [...tagged, ...hint("wrap up: /oncewright:wrap-up")];
   const rows = above.filter(Boolean);
   if (full.length && fits(row1 + SEP + full.join(SEP))) rows.push(row1 + SEP + full.join(SEP));
   else {

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// The launcher. /odyssey:setup copies this file to ~/.claude/odyssey-launch.mjs and writes a command
+// The launcher. /oncewright:setup copies this file to ~/.claude/odyssey-launch.mjs and writes a command
 // the user names (odyssey.mjs launcher install) that opens their repo and runs it. It runs Claude
-// Code there, and each time /odyssey:wrap-up ends a session it starts the next one with
-// /odyssey:handoff, so memory, the index and the handoff are taken care of between sessions. The
-// first session opens with /odyssey:handoff too when a message or a timer waits, else plain.
+// Code there, and each time /oncewright:wrap-up ends a session it starts the next one with
+// /oncewright:handoff, so memory, the index and the handoff are taken care of between sessions. The
+// first session opens with /oncewright:handoff too when a message or a timer waits, else plain.
 //
 // It shares three files, under ~/.claude/odyssey-launch/, with the kit's Stop hook
 // (hooks/wrap-up-stop.mjs), named by ODYSSEY_LAUNCH, which it sets for the session. The name is
@@ -21,7 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const HANDOFF = "/odyssey:handoff";
+export const HANDOFF = "/oncewright:handoff";
 const QUICK_MS = 5 * 60 * 1000; // a session that wraps up this soon likely started past the mark
 const QUICK_RUNS = 3;
 export const flagBase = (root, home = os.homedir()) =>

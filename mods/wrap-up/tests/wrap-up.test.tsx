@@ -5,7 +5,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
 } as const
-const KIT = ['odyssey:wrap-up', 'odyssey:handoff']
+const KIT = ['oncewright:wrap-up', 'oncewright:handoff']
 
 // The world beneath the mod: context at `percent` of a `window`-token window, the commands the
 // session lists, and a record of the commands the band runs.
@@ -26,7 +26,7 @@ const world = (on: On, percent: number, commands: string[] = KIT, beneath = '', 
   return queued
 }
 
-test('past the mark, Wrap up queues one command, /odyssey:wrap-up, and the band goes', async ($, on) => {
+test('past the mark, Wrap up queues one command, /oncewright:wrap-up, and the band goes', async ($, on) => {
   const queued = world(on, 72)
   await $.session.start({ cwd: '/repo', surface: 'terminal', isInteractive: true })
   for (const surface of ['terminal', 'desktop'] as const) {
@@ -36,7 +36,7 @@ test('past the mark, Wrap up queues one command, /odyssey:wrap-up, and the band 
       // A band Button takes only a digit from the prompt (a letter there is typed); peek's band has 1.
       expect((await ui.find({ key: 'wrap' }))?.props.hotkey).toBe('2')
       await ui.press({ key: 'wrap' })
-      expect(queued).toEqual(['/odyssey:wrap-up'])
+      expect(queued).toEqual(['/oncewright:wrap-up'])
     }
     expect(await ui.find({ key: 'wrap' })).toBeUndefined()
     await ui.unmount()

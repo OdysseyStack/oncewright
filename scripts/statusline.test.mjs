@@ -75,7 +75,7 @@ test("past the wrap-up mark the fill turns gold and, in a repo setup fitted, the
   const at65 = { workspace: { project_dir: root }, context_window: { used_percentage: 65 } };
   const over = render(at65, "", NOENV);
   assert.ok(over.includes(`${GOLD}█`));
-  assert.equal(strip(over), `[ODYSSEY]  ${INF}  ctx ${withMark} 65% · wrap up: /odyssey:wrap-up`);
+  assert.equal(strip(over), `[ODYSSEY]  ${INF}  ctx ${withMark} 65% · wrap up: /oncewright:wrap-up`);
   const bare = render({ ...at65, workspace: { project_dir: path.join(scratch, "never-set-up") } }, "", NOENV);
   assert.ok(bare.includes(`${GOLD}█`) && !bare.includes("wrap up"), "no handoff folder: no hint, since wrap-up would write an unignored file");
   const moved = render(at65, "", { ODYSSEY_WRAPUP_PCT: "70" });
@@ -88,9 +88,9 @@ test("the wrap-up mark never passes 300k tokens: 30% on a 1M-token window, 35% o
   const root = path.join(scratch, "repo-cap");
   mkdirSync(path.join(root, "directives", "handoff"), { recursive: true });
   const at = (pct, size, env = NOENV) => strip(render({ workspace: { project_dir: root }, context_window: { used_percentage: pct, context_window_size: size } }, "", env));
-  assert.equal(at(31, 1000000), `[ODYSSEY]  ${INF}  ctx ${"█".repeat(6)}│${"█".repeat(14)} 31% · wrap up: /odyssey:wrap-up`);
+  assert.equal(at(31, 1000000), `[ODYSSEY]  ${INF}  ctx ${"█".repeat(6)}│${"█".repeat(14)} 31% · wrap up: /oncewright:wrap-up`);
   assert.equal(at(34, 200000), `[ODYSSEY]  ${INF}  ctx ${withMark} 34%`, "35% of 200k is 70k tokens");
-  assert.ok(at(31, 1000000, { ODYSSEY_WRAPUP_PCT: "50" }).endsWith("wrap up: /odyssey:wrap-up"), "a higher percent stops at 300k tokens");
+  assert.ok(at(31, 1000000, { ODYSSEY_WRAPUP_PCT: "50" }).endsWith("wrap up: /oncewright:wrap-up"), "a higher percent stops at 300k tokens");
   assert.ok(!at(26, 1000000, { ODYSSEY_WRAPUP_PCT: "27" }).includes("wrap up"), "a lower one still moves it");
 });
 
@@ -221,11 +221,11 @@ test("the messages end row 1 when they fit there whole, else take a row of their
   const data = { workspace: { project_dir: root }, context_window: { used_percentage: 64 } };
   const rows = (columns) => strip(render(data, "", { COLUMNS: String(columns) })).split("\n");
   const head = `[ODYSSEY]  ${INF}  ctx ${withMark} 64%`;
-  const hint = "wrap up: /odyssey:wrap-up";
+  const hint = "wrap up: /oncewright:wrap-up";
   assert.deepEqual(rows(300), [`${head} · handoff waiting · ${hint}`]);
   const narrow = `[ODYSSEY]  ${INF}  ctx ${"█".repeat(4)}│${"█".repeat(6)} 64%`;
-  assert.deepEqual(rows(47), [narrow, `handoff waiting · ${hint}`]);
-  assert.deepEqual(rows(46), [narrow, "handoff waiting · wrap up now"]);
+  assert.deepEqual(rows(50), [head, `handoff waiting · ${hint}`]);
+  assert.deepEqual(rows(49), [head, "handoff waiting · wrap up now"]);
   assert.deepEqual(rows(40), [narrow, "handoff waiting · wrap up now"]);
   assert.deepEqual(rows(20), [narrow, "wrap up now"]);
   const calm = strip(render({ ...data, context_window: { used_percentage: 10 } }, "", { COLUMNS: "30" })).split("\n");
@@ -346,7 +346,7 @@ test("bar install on no settings at all, beside a user's own subagentStatusLine,
   const broken = home("{ not json");
   const result = odyssey(broken, "bar", "install");
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /^Status bar: not added\. .* isn't valid JSON, so it was left as it is; fix it, then run \/odyssey:setup again\.\n$/);
+  assert.match(result.stdout, /^Status bar: not added\. .* isn't valid JSON, so it was left as it is; fix it, then run \/oncewright:setup again\.\n$/);
   assert.equal(readFileSync(path.join(broken, ".claude", "settings.json"), "utf8"), "{ not json", "left byte for byte");
   assert.ok(!existsSync(path.join(broken, ".claude", "odyssey-statusline.mjs")));
 });
@@ -394,7 +394,7 @@ test("tips install adds the kit's tips beside the user's own, naming only kit sk
   const skills = new Set(readdirSync(path.join(PLUGIN, "skills")));
   for (const tip of ours) {
     assert.ok(tip.text.length <= 500, `${tip.id}: one line Claude Code takes whole`);
-    for (const [, name] of tip.text.matchAll(/\/odyssey:([a-z-]+)/g)) assert.ok(skills.has(name), `${tip.id} names /odyssey:${name}`);
+    for (const [, name] of tip.text.matchAll(/\/oncewright:([a-z-]+)/g)) assert.ok(skills.has(name), `${tip.id} names /oncewright:${name}`);
   }
   assert.equal(odyssey(at, "tips", "status").stdout, "Spinner tips: on, up to date.\n");
   assert.equal(odyssey(at, "tips", "install").stdout, "Spinner tips: already on.\n");
@@ -446,11 +446,11 @@ test("doctor checks the bar only when the settings run it: in place and current,
   assert.match(doctor(at).stdout, new RegExp(`^PASS the status bar runs ${bar.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}, and it matches this kit version's script$`, "m"));
   writeFileSync(bar, "// an older bar\n");
   const differs = doctor(at);
-  assert.match(differs.stdout, /^PASS the status bar runs .*, a copy that differs from this kit version's; \/odyssey:setup replaces it$/m);
+  assert.match(differs.stdout, /^PASS the status bar runs .*, a copy that differs from this kit version's; \/oncewright:setup replaces it$/m);
   assert.equal(differs.status, 0);
   rmSync(bar);
   const missing = doctor(at);
-  assert.match(missing.stdout, /^FAIL the status bar runs .*, but the file is missing; \/odyssey:setup puts it back$/m);
+  assert.match(missing.stdout, /^FAIL the status bar runs .*, but the file is missing; \/oncewright:setup puts it back$/m);
   assert.equal(missing.status, 1);
 });
 
@@ -581,10 +581,10 @@ test("doctor checks peek only when the settings load it: in place and current, a
   assert.match(doctor(at).stdout, line("PASS your settings load peek from PEEK, and it matches this kit version's"));
   writeFileSync(path.join(peek, "protect-env.mjs"), "// an older guard\n");
   const differs = doctor(at);
-  assert.match(differs.stdout, line("FAIL your settings load peek from PEEK, a copy that differs from this kit version's, so its secret-file patterns may be older; /odyssey:setup replaces it"));
+  assert.match(differs.stdout, line("FAIL your settings load peek from PEEK, a copy that differs from this kit version's, so its secret-file patterns may be older; /oncewright:setup replaces it"));
   assert.equal(differs.status, 1);
   rmSync(peek, { recursive: true });
-  assert.match(doctor(at).stdout, line("FAIL your settings load peek from PEEK, but the folder is missing; /odyssey:setup puts it back"));
+  assert.match(doctor(at).stdout, line("FAIL your settings load peek from PEEK, but the folder is missing; /oncewright:setup puts it back"));
 });
 
 test("peek's tests read the secrets guard's own patterns: the list and the template in their stand-in are the guard's, line for line", () => {

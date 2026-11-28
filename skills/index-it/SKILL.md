@@ -42,15 +42,15 @@ sections and never sort them together.
 
 ## Run modes
 
-- `/odyssey:index-it` — **propose only.** Survey, read, and produce the plan. Writes
+- `/oncewright:index-it` — **propose only.** Survey, read, and produce the plan. Writes
   nothing except the survey output. This is always the first run on a store.
-- `/odyssey:index-it apply` — apply the restructure: hubs, hooks, supersession stamps,
+- `/oncewright:index-it apply` — apply the restructure: hubs, hooks, supersession stamps,
   index rewrite. Still never deletes; retirements stay proposals.
-- `/odyssey:index-it retire` — after the user has approved specific retirements by name,
+- `/oncewright:index-it retire` — after the user has approved specific retirements by name,
   move only those files to `archive/`, drop their index lines, and drop or repoint each hub
   link to them, so the survey's `dangling_links` stays empty.
 
-Arguments naming a path (`/odyssey:index-it ~/some/repo`) survey that project's store
+Arguments naming a path (`/oncewright:index-it ~/some/repo`) survey that project's store
 instead of the current one.
 
 ## 1. Survey

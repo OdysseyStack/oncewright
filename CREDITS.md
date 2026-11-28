@@ -10,7 +10,7 @@ These skills are rebuilt from [Matt Pocock's skills](https://github.com/mattpoco
 (commit `24fe0ef`, MIT). Each one names its source in its first lines. For each, here is what the
 kit kept, added, removed and changed, and why.
 
-**`/odyssey:grill-me`**, from his `grilling`, `grill-with-docs`, `to-questionnaire` and `to-spec`:
+**`/oncewright:grill-me`**, from his `grilling`, `grill-with-docs`, `to-questionnaire` and `to-spec`:
 
 | | What | Why |
 |---|---|---|
@@ -19,16 +19,16 @@ kit kept, added, removed and changed, and why.
 | Removed | Asking the whole frontier in each round; to-spec's issue-tracker publishing and user stories; to-questionnaire's separate document | One question at a time lets each answer reshape the next; the kit has no issue tracker; an open line in the record carries the question to whoever can answer it |
 | Evolved | Four skills folded into one; the glossary and ADR pass runs whenever the repo has a glossary or ADRs | One command for one job |
 
-**`/odyssey:name-it`**, from his `domain-modeling`:
+**`/oncewright:name-it`**, from his `domain-modeling`:
 
 | | What | Why |
 |---|---|---|
 | Included | Challenging terms against the glossary, sharpening fuzzy words, testing with scenarios, checking the code, writing each term as it settles, the three tests for an ADR, the glossary and ADR formats | The core of his skill, kept as it works |
 | Added | How the gate's docs stage uses the glossary and the ADRs; a design rejected in a grilling becomes an ADR when it passes the three tests | Ties the files into the kit's record |
 | Removed | Nothing of substance; his two format files are one | Fewer files to read |
-| Evolved | A new name, and it runs only when you type it or `/odyssey:grill-me` reads it | The name says what it does; a skill Claude can't start on its own stays out of the skill list every session carries |
+| Evolved | A new name, and it runs only when you type it or `/oncewright:grill-me` reads it | The name says what it does; a skill Claude can't start on its own stays out of the skill list every session carries |
 
-**`/odyssey:prove-it`**, from his `tdd`:
+**`/oncewright:prove-it`**, from his `tdd`:
 
 | | What | Why |
 |---|---|---|
@@ -37,7 +37,7 @@ kit kept, added, removed and changed, and why.
 | Removed | Sending refactors to his code-review skill | A refactor noticed mid-loop goes on a list for you, not into the diff |
 | Evolved | A new name; his two guides are one file | The name says what it does; fewer files to read |
 
-**`/odyssey:heal-me`**, from his `diagnosing-bugs` and the self-annealing loop from Nick
+**`/oncewright:heal-me`**, from his `diagnosing-bugs` and the self-annealing loop from Nick
 Saraev's DOE framework:
 
 | | What | Why |
@@ -47,7 +47,7 @@ Saraev's DOE framework:
 | Removed | His script template for steps a person must do; a shorter list of ways to build the check | A step only you can do comes as numbered commands to paste back |
 | Evolved | Built around the self-annealing loop from Nick Saraev's DOE framework, under a new name; the fix is made in the session, inside the files it names | One skill for when something breaks, held to the scope rule planned work follows |
 
-**`/odyssey:review-me`**, from his `code-review`:
+**`/oncewright:review-me`**, from his `code-review`:
 
 | | What | Why |
 |---|---|---|
@@ -56,7 +56,7 @@ Saraev's DOE framework:
 | Removed | The issue tracker as the spec's source; what tooling, the gate or CodeRabbit already checks | The spec is the plan; a second pass over what runs anyway is noise |
 | Evolved | A new name; it runs only when you type it | Reviewing is your call, and it starts two subagents |
 
-**`/odyssey:shape-it`**, from his `codebase-design`:
+**`/oncewright:shape-it`**, from his `codebase-design`:
 
 | | What | Why |
 |---|---|---|
@@ -65,7 +65,7 @@ Saraev's DOE framework:
 | Removed | Nothing of substance; his two extra guides are one file | Fewer files to read |
 | Evolved | A new name; it runs when you type it or another kit skill reads it | The name says what it does |
 
-**`/odyssey:untangle`**, from his `improve-codebase-architecture`:
+**`/oncewright:untangle`**, from his `improve-codebase-architecture`:
 
 | | What | Why |
 |---|---|---|
@@ -74,7 +74,7 @@ Saraev's DOE framework:
 | Removed | Opening the page for you, and writing it to a temporary folder | Over SSH there is no browser to open; both paths are printed instead, and the files stay |
 | Evolved | A new name; it runs only when you type it | The name says what it does |
 
-**`/odyssey:try-it`**, from his `prototype`:
+**`/oncewright:try-it`**, from his `prototype`:
 
 | | What | Why |
 |---|---|---|
@@ -83,7 +83,7 @@ Saraev's DOE framework:
 | Removed | Pointers to an issue on a tracker; opening the page for you | The plan holds the record; over SSH there is no browser |
 | Evolved | It lives on a local `prototype/<name>` branch that is never pushed, or in the scratchpad; a new name; it runs only when you type it | Throwaway code never reaches the main branch or the remote |
 
-**`/odyssey:look-it-up`**, from his `research`:
+**`/oncewright:look-it-up`**, from his `research`:
 
 | | What | Why |
 |---|---|---|
@@ -92,7 +92,7 @@ Saraev's DOE framework:
 | Removed | Choosing where to save it each time | One place to look |
 | Evolved | A new name; it runs only when you type it | The name says what it does |
 
-**`/odyssey:today-junior`**, from his `wait-what`:
+**`/oncewright:today-junior`**, from his `wait-what`:
 
 | | What | Why |
 |---|---|---|
@@ -101,16 +101,16 @@ Saraev's DOE framework:
 | Removed | Nothing | It was already short |
 | Evolved | A new name | The name says when to type it |
 
-**`/odyssey:write-for-claude`**, from his `writing-for-agents`:
+**`/oncewright:write-for-claude`**, from his `writing-for-agents`:
 
 | | What | Why |
 |---|---|---|
 | Included | Pointers, the two loads, the ladder of steps and reference, completion criteria, when to split, leading words, stating the target instead of the ban, pruning, and the choice between model-invoked and typed skills | The core of his skill, kept as it works |
-| Added | The kit's rule that a skill other skills only read by path stays typed; the YAML trap in descriptions; `/odyssey:audit` cites these rules in its findings | One rule for every skill in the kit, checked in every audit |
+| Added | The kit's rule that a skill other skills only read by path stays typed; the YAML trap in descriptions; `/oncewright:audit` cites these rules in its findings | One rule for every skill in the kit, checked in every audit |
 | Removed | Advice about instruction files for other tools | The kit writes for Claude Code |
 | Evolved | A new name; it runs when you type it or the audit reads it | The name says what it does |
 
-**`/odyssey:mage`**, from his `wizard`:
+**`/oncewright:mage`**, from his `wizard`:
 
 | | What | Why |
 |---|---|---|
@@ -119,26 +119,26 @@ Saraev's DOE framework:
 | Removed | Opening a browser when there is no display or the session is over SSH | The link is printed instead |
 | Evolved | A stage that fails its check, and that you give up on, stops the run; a new name | Later stages build on earlier ones |
 
-**`/odyssey:which-one`**, from his `ask-matt`:
+**`/oncewright:which-one`**, from his `ask-matt`:
 
 | | What | Why |
 |---|---|---|
 | Included | A map from what you want to do to the skill that does it, with one answer given and the chains that link skills | The core of his router |
 | Added | A "Not when" for each row; a test that the map names every kit skill; `odyssey.mjs next` deciding when the answer depends on where the repo stands; Claude can start it on its own | The map can't fall behind the kit, and Claude can point you to the skills it can't start itself |
-| Removed | His flow essay, the issue tracker on-ramps, the precondition skill and the five-way guide to what to do at a phase boundary | A table scans faster than about 2,600 words; the kit has no issue tracker; `/odyssey:make-a-path` says where the next step runs |
-| Evolved | A new name; the call at a phase boundary moved to `/odyssey:make-a-path`, which never makes compacting the default | Compacting summarizes away what the next step needs |
+| Removed | His flow essay, the issue tracker on-ramps, the precondition skill and the five-way guide to what to do at a phase boundary | A table scans faster than about 2,600 words; the kit has no issue tracker; `/oncewright:make-a-path` says where the next step runs |
+| Evolved | A new name; the call at a phase boundary moved to `/oncewright:make-a-path`, which never makes compacting the default | Compacting summarizes away what the next step needs |
 
-**A line or two each, in skills that are ours:** `/odyssey:cr-triage` took its one-line
+**A line or two each, in skills that are ours:** `/oncewright:cr-triage` took its one-line
 merge-risk note (a one-way or two-way door, and what breaks) from his `pr`, and
-`/odyssey:handoff` took the command to start with and the redaction rule from his `handoff`.
-His `retro` also gave `/odyssey:heal-me` (above) its check-before-prose rule.
+`/oncewright:handoff` took the command to start with and the redaction rule from his `handoff`.
+His `retro` also gave `/oncewright:heal-me` (above) its check-before-prose rule.
 
 **Not taken:** `triage` and `wayfinder` (both need an issue-tracker setup and labels; his
 `triage` moves issues and outside pull requests through triage states, and has nothing to do
-with `/odyssey:cr-triage`), `teach` (it builds a workspace in the current folder),
+with `/oncewright:cr-triage`), `teach` (it builds a workspace in the current folder),
 `implement`, `implement-spec` and `to-tickets` (the kit makes a plan's slices one at a time,
 from the plan itself), and his setup skill and his own `grill-me` (both only make sense inside
-his pack; the kit's `/odyssey:grill-me` comes from his `grilling` and three others, above).
+his pack; the kit's `/oncewright:grill-me` comes from his `grilling` and three others, above).
 
 His license:
 

@@ -73,7 +73,7 @@ right in it.
 - **Regression test first**, when a seam exists where the test meets the bug as it really
   happens: turn the shrunk case into a failing test there, see it fail, fix, see it pass. If the
   only seam is too shallow to reproduce the bug, say so instead; that gap is a finding for
-  `/odyssey:untangle`.
+  `/oncewright:untangle`.
 - **Run step 1's check** against the original, unshrunk case: it passes now.
 - **Clean up:** `git grep -n "DEBUG-<tag>"` prints nothing, and throwaway harnesses are deleted.
 - **Record the fix** like any direct change: the commit message names the hypothesis that proved

@@ -34,14 +34,14 @@ own files: a task's limit such as "don't change any files" covers the task's wor
    `../index-it/SKILL.md` (from this skill's folder) and run its `apply` job without asking (it
    never deletes). Otherwise skip it and load nothing for it. On a store's first index, index-it
    shows its proposal and stops; add the line "The memory index is past its target: run
-   `/odyssey:index-it apply`." to the handoff's open flags, where the next session and
-   `/odyssey:what-next` find it.
+   `/oncewright:index-it apply`." to the handoff's open flags, where the next session and
+   `/oncewright:what-next` find it.
 5. **Report** in a few lines: what stopped, the agents that reported or checkpointed, the memory
    files touched, whether the index was tidied or under its target, and the handoff's first
    line. `launched`: the kit's launcher ends this session about 10 seconds after the turn
-   (once its agents and tasks finish) and starts the next with `/odyssey:handoff`.
+   (once its agents and tasks finish) and starts the next with `/oncewright:handoff`.
    `not launched`: the report's last line is: Quit (`/exit`), then run this repo's launcher
-   (`/odyssey:setup status` names it; setup makes one), or `claude "/odyssey:handoff"` from the
+   (`/oncewright:setup status` names it; setup makes one), or `claude "/oncewright:handoff"` from the
    repo root.
 
 The wrap-up mod's band runs this skill, and the status bar's hint names it.

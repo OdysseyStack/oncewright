@@ -13,14 +13,14 @@
      "commit deferred, do not ask").
    - **First:** the immediate task, naming the exact files and line ranges it reads and changes,
      so the next session opens them without searching; the ruled lines to replay, the facts to
-     verify, and the `/odyssey:` command to start with when one fits.
+     verify, and the `/oncewright:` command to start with when one fits.
    - **Later:** the queue after that, in order.
    - **Open flags:** anything the user has not decided that the next session must surface.
 
    Redact as you write: no secret value, token or password and no personal data (an email
    address, a phone number) goes into the message; name where each one lives instead.
-4. The handoff carries pointers and memory carries facts: run `/odyssey:remember-session` in the
-   same turn if the user asked for it (`/odyssey:wrap-up` does both).
+4. The handoff carries pointers and memory carries facts: run `/oncewright:remember-session` in the
+   same turn if the user asked for it (`/oncewright:wrap-up` does both).
 
 Both files stay untracked: the slot is a relay and `previous.md` its last message, not repo
 artifacts.

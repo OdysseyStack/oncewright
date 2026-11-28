@@ -17,16 +17,16 @@ const measure = async ($: EngineInterface) => {
   const percent = context.percent
   const pct = n > 0 && n <= 100 ? n : 35
   const limit = context.window > 0 ? Math.min(pct, Math.floor((300_000 / context.window) * 100)) : pct
-  const kit = (await $.command.list()).some(command => command.name === 'odyssey:wrap-up')
+  const kit = (await $.command.list()).some(command => command.name === 'oncewright:wrap-up')
   await update($, mark, () => (percent === undefined || !kit ? null : { percent, limit }))
 }
 
-// One command, run as the person would type it once the session is idle: /odyssey:wrap-up saves
+// One command, run as the person would type it once the session is idle: /oncewright:wrap-up saves
 // memory and then writes the handoff itself. A second queued command would be fed in as
 // the answer to any question the first one asks.
 const wrapUp = async ($: EngineInterface) => {
   await update($, isHidden, () => true)
-  await $.command.run({ command: 'odyssey:wrap-up', args: '' })
+  await $.command.run({ command: 'oncewright:wrap-up', args: '' })
 }
 
 export const register: Register = on => {

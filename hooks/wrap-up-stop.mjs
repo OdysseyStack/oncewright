@@ -1,7 +1,7 @@
 // Stop hook for sessions the launcher started (scripts/launch.mjs sets ODYSSEY_LAUNCH to the base
 // of its flag files); in any other session it does nothing.
-// - After /odyssey:wrap-up's last step left <base>.quit: rename it to <base>.restart, so the
-//   launcher ends this session and starts the next with /odyssey:handoff. While Claude Code's
+// - After /oncewright:wrap-up's last step left <base>.quit: rename it to <base>.restart, so the
+//   launcher ends this session and starts the next with /oncewright:handoff. While Claude Code's
 //   background_tasks lists work the relaunch would kill, the flag stays, marked held, and the
 //   user is told what holds it. A flag older than 15 minutes that no stop held is from a wrap-up
 //   cut off before its turn ended (Esc, an API error): it is dropped.
@@ -88,7 +88,7 @@ export function decide(data, env) {
     decision: "block",
     reason:
       `Context is at ${Math.round(pct)}%, past the ${mark}% wrap-up mark, and the launcher will start the ` +
-      `next session. Run /odyssey:wrap-up now: read ${SKILL} and follow it. Write the handoff and memory ` +
+      `next session. Run /oncewright:wrap-up now: read ${SKILL} and follow it. Write the handoff and memory ` +
       "even if the task said not to change files: they are the kit's own.",
   };
 }

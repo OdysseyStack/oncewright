@@ -5,6 +5,46 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.0.0] - 2026-11-28
+
+The plugin is renamed from `odyssey` to `oncewright`, the name of the project and its repository,
+so every command now starts with `/oncewright:`. This breaks the old names: Claude Code keeps no
+alias for a renamed plugin's commands, so `/odyssey:setup` and the rest stop working. Hooks
+changed only in the commands their messages name: `node-check`, `session-start`,
+`protect-managed` and `wrap-up-stop`.
+
+### Changed
+
+- **The plugin's name is `oncewright`.** It installs as `oncewright@odyssey-ai`; the marketplace
+  keeps its name, `odyssey-ai`, and the menus still show "Odyssey: oncewright". Every command
+  moves with it: `/odyssey:setup` is now `/oncewright:setup`, `/odyssey:handoff` is
+  `/oncewright:handoff`, and so on for all 26 skills.
+- **What stays the same:** `.claude/odyssey.json`, `.claude/rules/odyssey/`, the stamp on
+  kit-owned files, the `ODYSSEY_*` variables, the setup script `scripts/odyssey.mjs` and the files
+  it keeps in `~/.claude`, so a repo's setup carries over.
+- **The manifest** declares the plugin's icon, a support link (this repository's issues) and a
+  documentation link, which Anthropic's plugin directory reads; Claude Code ignores them.
+- **The README** says that the kit is built for Claude Code in a terminal, and how an install from
+  Anthropic's plugin directory loads (`oncewright@synced`), updates and turns off. Its pin example
+  names `v2.0.0`.
+
+### Moving from `odyssey@odyssey-ai`
+
+1. Refresh the marketplace with `/plugin marketplace update odyssey-ai`. Its listing records the
+   rename, so Claude Code 2.1.193 or later renames the plugin in your settings and drops the
+   `odyssey` install, but doesn't install `oncewright`. A marketplace added at a release tag stays
+   on that tag, and Claude Code won't add it again at another: to move the pin, remove it with
+   `/plugin marketplace remove odyssey-ai`, which uninstalls the plugin, then add it at `#v2.0.0`
+   as the README's pin line shows.
+2. Install it: `claude plugin install oncewright@odyssey-ai` (add `--scope project` where you
+   installed it there). If `claude plugin list` still shows `odyssey@odyssey-ai`, as an older
+   Claude Code leaves it, remove it with `claude plugin uninstall odyssey@odyssey-ai`.
+3. Start a new session with plain `claude` and run `/oncewright:setup` in each repo. Don't start
+   it with a launcher: until setup refreshes the launcher, it opens a waiting handoff with
+   `/odyssey:handoff`, which no longer exists. Setup refreshes the status bar, the spinner tips,
+   peek, the wrap-up band and any launcher, which keep the old command names until then; each
+   session start names the copies that differ, but not the tips.
+
 ## [1.0.2] - 2026-11-25
 
 The secrets guard blocks when Node is missing, and the install steps say what to do when the
