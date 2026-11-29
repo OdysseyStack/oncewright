@@ -5,6 +5,19 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.0.1] - 2026-11-28
+
+A fix for Windows. No hook changed.
+
+### Fixed
+
+- **Two trust approvals at the same moment both land on Windows.** In CI on Windows with Node 22,
+  when twelve `trust approve` runs met at once, some stopped on an error and a lock file could be
+  left behind. Windows can answer `EPERM`, `EACCES` or `EBUSY` for a moment on a file that another
+  process or a virus scan has open or is deleting, so each step on the trust file and its lock now
+  waits those out, as it waits for a lock another approval holds. On macOS and Linux nothing
+  changes.
+
 ## [2.0.0] - 2026-11-28
 
 The plugin is renamed from `odyssey` to `oncewright`, the name of the project and its repository,

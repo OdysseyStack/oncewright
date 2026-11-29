@@ -181,15 +181,18 @@ test("trust approve records the configured commands, list shows them, and revoke
 test("two approvals at the same moment both land", async () => {
   const config = { version: 1, hooks: { formatOnEdit: true } };
   const roots = Array.from({ length: 12 }, (_, i) => dir(`same-moment-${i}`, { config }));
-  const exits = await Promise.all(
+  const runs = await Promise.all(
     roots.map(
       (cwd) =>
         new Promise((resolve) => {
-          spawn(process.execPath, [SCRIPT, "trust", "approve"], { cwd, env: env(undefined), stdio: "ignore" }).on("close", resolve);
+          const run = spawn(process.execPath, [SCRIPT, "trust", "approve"], { cwd, env: env(undefined), stdio: ["ignore", "ignore", "pipe"] });
+          let stderr = "";
+          run.stderr.on("data", (chunk) => (stderr += chunk));
+          run.on("close", (code) => resolve({ code, stderr }));
         }),
     ),
   );
-  assert.deepEqual(exits, roots.map(() => 0));
+  assert.deepEqual(runs.map((run) => run.code), roots.map(() => 0), runs.map((run) => run.stderr).join(""));
   assert.deepEqual(trustRecords().map((record) => record.repo).sort(), [...roots].sort(), "no approval is lost");
   assert.deepEqual(readdirSync(path.join(home, ".claude")), ["odyssey-trust.json"], "no lock or half-written file is left");
   for (const cwd of roots) assert.equal(odyssey(["trust", "revoke"], { cwd }).status, 0);
