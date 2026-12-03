@@ -312,10 +312,10 @@ latest push (it usually takes 3–4 minutes), then checks whether the PR is read
 actionable findings since the last round, every nitpick, outside-diff comment and non-LGTM
 "additional comment" disposed, each accepted one fixed in a commit CodeRabbit has since
 reviewed, no answer from CodeRabbit to one of triage's replies that leads triage to change a
-verdict, CodeRabbit's status passing and described "Review completed", CI green, a clean merge
-state, and no unresolved thread but a deferred finding's. A run that failed still shows a
-passing status, so triage reads the status's description too, and asks CodeRabbit for a full
-review when the run failed. If the PR is ready, triage says so and stops; it merges only when
+verdict, CodeRabbit's report on the latest commit saying it was reviewed, CI green, a clean
+merge state, and no unresolved thread but a deferred finding's. A run that failed can still show
+green, so triage goes by the report's words, and asks CodeRabbit for a full review when the run
+failed. If the PR is ready, triage says so and stops; it merges only when
 you asked it, in that session, to merge that PR once it's ready.
 
 If it isn't, triage writes two files:
@@ -1331,7 +1331,9 @@ oncewright/
   themes/             odyssey.json, the optional Odyssey theme
   .github/workflows/  ci.yml: node --test on three operating systems, its count checked
                       against the tests the files define; the mods' tests on the same three;
-                      plugin validate; survey.py compiled and its size limits tested
+                      plugin validate; survey.py compiled and its size limits tested.
+                      claude-security.yml: a Claude Security scan of a pull request to this
+                      repo, when it gets the security-scan label
   README.md  CREDITS.md  SECURITY.md  CHANGELOG.md  LICENSE  .gitattributes
 ```
 

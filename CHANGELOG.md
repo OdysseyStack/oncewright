@@ -5,6 +5,24 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.0.2] - 2026-12-02
+
+A fix for the review loop. No hook changed.
+
+### Fixed
+
+- **`/oncewright:cr-triage` reads CodeRabbit's check run.** CodeRabbit now reports on a pull
+  request's latest commit with a check run, and posts the commit status that triage waited for
+  only where check runs are off. Triage could therefore wait out its 10 minutes and stop on a
+  pull request that was already reviewed. It now reads the newest check run, or the commit status
+  when there is none, and tells a finished review from one that failed, was skipped or met a
+  review limit by the report's words.
+
+### Added
+
+- plugin.json links the plugin's privacy policy (`privacyPolicyUrl`), which Anthropic's plugin
+  directory asks for.
+
 ## [2.0.1] - 2026-11-28
 
 A fix for Windows. No hook changed.
