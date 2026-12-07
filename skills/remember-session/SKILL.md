@@ -39,19 +39,31 @@ valid result — report it rather than padding.
 For each keeper, search `MEMORY.md` and the memory directory for the file
 that already owns the topic:
 
-- An owner exists → **update it** rather than creating a sibling file: add to its
-  body, and refresh its `description:`.
-- The session refuted a memory → add the correction and mark the refuted claim
-  superseded; never edit it away or delete the memory. Text already in a memory stays as
-  written, the rule `/oncewright:index-it` keeps too: new text is only added.
+- An owner exists → **update it** rather than creating a sibling file: its body,
+  and its `description:`.
+- The session refuted a memory → correct it where it stands, or, when nothing in
+  it still holds, delete the memory, its index line and every link to it (after
+  the backup below).
 - A correction memory already holds, given again this session → memory didn't stop it, so
   also propose the one line for the repo's rules or CLAUDE.md that would, and add it once the
   user says yes.
 - No owner → new file per the store's frontmatter schema. Convert relative
   dates to absolute; link related memories with `[[name]]`.
-- Append-log memories (sprint maps, running state files) → prepend the new
-  state block at the top and mark any now-superseded sections below as
-  superseded, so the next session reads current truth first.
+- **A note holds its current state only.** State that changes (where a branch
+  or PR stands, running state files) is rewritten in place: the note says how
+  things stand now, with the date it was last true. The old text is deleted,
+  not marked superseded and not moved to an archive, so the next session never
+  reads old state as current.
+  - Before the first change that deletes or replaces text, copy the store to a
+    dated folder beside it, and delete nothing if the copy fails (`<memory dir>`
+    is the store's path):
+    `test -f "<memory dir>/MEMORY.md" && mkdir -p "<memory dir>/../memory-backups" && cp -R "<memory dir>/." "<memory dir>/../memory-backups/$(date +%Y%m%d-%H%M%S)"`
+  - Before deleting old text, carry forward every fact in it that is still
+    true, word for word. Never paraphrase it.
+  - The user's rulings stay verbatim, with their date. A ruling is deleted only
+    when a newer ruling of theirs on the same point replaces it.
+  - A note whose name no longer matches its content is renamed, and every
+    `[[link]]` and index line to it is fixed.
 
 ## 4. Index
 
@@ -81,7 +93,8 @@ and doing it mid-harvest mixes two different kinds of judgment.
 
 List files created, updated, and deleted, each with a one-line reason, so the
 user can audit what memory now claims. Every harvested item traces to a file
-or an explicit skip. Give the index's bytes and lines.
+or an explicit skip. Give the index's bytes and lines, and name the backup
+folder when anything was deleted.
 
 ## 6. Past the target, run index-it
 

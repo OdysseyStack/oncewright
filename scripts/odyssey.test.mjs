@@ -1296,7 +1296,13 @@ test("wrap-up reads what it writes from in one call, writes memory, the handoff 
   assert.match(skill, /\*\*Write, in one Bash call\*\* \(heredocs\)/);
   assert.match(skill, /The branch, commits and next step go in the handoff, not in\s+memory/);
   assert.match(skill, /`MEMORY\.md`, then\s+`\[ -n "\$ODYSSEY_LAUNCH" \] && touch "\$ODYSSEY_LAUNCH\.quit"/);
-  assert.match(skill, /read\s+`\.\..index-it.SKILL\.md` \(from this skill's folder\) and run its `apply` job without asking \(it\s+never deletes\)\. Otherwise skip it and load nothing for it/);
+  assert.match(skill, /read\s+`\.\..index-it.SKILL\.md` \(from this skill's folder\) and run its `apply` job without asking \(it\s+deletes only replaced text, after its backup, and no whole file\)\. Otherwise skip it and load\s+nothing for it/);
+  assert.match(skill, /the call's first\s+line is the store's backup ending in `\|\| exit 1`, so nothing is written if the copy fails[\s\S]*?`test -f "<memory dir>\/MEMORY\.md" && mkdir -p "<memory dir>\/\.\.\/memory-backups" && cp -R "<memory dir>\/\." "<memory dir>\/\.\.\/memory-backups\/\$\(date \+%Y%m%d-%H%M%S\)" \|\| exit 1`/);
+  // The same backup line in the two skills that delete memory text, and index-it's promise that
+  // the apply wrap-up runs unasked deletes no whole file.
+  assert.match(skillText("remember-session"), /delete nothing if the copy fails[\s\S]*?`test -f "<memory dir>\/MEMORY\.md" && mkdir -p "<memory dir>\/\.\.\/memory-backups" && cp -R "<memory dir>\/\." "<memory dir>\/\.\.\/memory-backups\/\$\(date \+%Y%m%d-%H%M%S\)"`/);
+  assert.match(skillText("index-it"), /test -f "<store>\/MEMORY\.md" && mkdir -p "<store>\/\.\.\/memory-backups" && cp -R "<store>\/\." "<store>\/\.\.\/memory-backups\/\$\(date \+%Y%m%d-%H%M%S\)"/);
+  assert.match(skillText("index-it"), /It deletes no whole file:\s+retirements stay proposals/);
   assert.doesNotMatch(skill, /`\.\..handoff.SKILL\.md`|CronList/);
   assert.match(wait, /If this session scheduled jobs, `CronList`, then `CronDelete` each one/);
   assert.match(wait, /Let it finish\. Run wrap-up's steps 2 to 5 while it works; the Stop hook holds a launched\s+session's relaunch/);

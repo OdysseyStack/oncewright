@@ -23,16 +23,24 @@ own files: a task's limit such as "don't change any files" covers the task's wor
    it and ask instead; do not quit.
    - **Memory:** only what outlives the next session: rulings and corrections, with the user's
      words and the why; facts the repo can't record (consoles, vendor behavior, values); claims
-     this session proved wrong, marked superseded where they stand, never deleted. Update the
-     file that owns a topic rather than adding a sibling, and give each touched file one
-     hook-first line in `MEMORY.md`. The branch, commits and next step go in the handoff, not in
-     memory.
+     this session proved wrong, corrected where they stand. A note holds its current state
+     only: old text is deleted, never marked superseded, once every still-true fact in it is
+     carried forward word for word. When the write deletes or replaces text, the call's first
+     line is the store's backup ending in `|| exit 1`, so nothing is written if the copy fails
+     (`<memory dir>` is the store named in your system prompt):
+     `test -f "<memory dir>/MEMORY.md" && mkdir -p "<memory dir>/../memory-backups" && cp -R "<memory dir>/." "<memory dir>/../memory-backups/$(date +%Y%m%d-%H%M%S)" || exit 1`.
+     If the call exits 1, run it again without that line and without deleting or replacing memory
+     text (add only), and say so in the report.
+     Update the file that owns a topic rather than adding a sibling, and give each touched file
+     one hook-first line in `MEMORY.md`.
+     The branch, commits and next step go in the handoff, not in memory.
    - **The handoff,** per `write.md` (read in step 2; do not load it again).
    - **Last,** `wc -c -l` of `MEMORY.md`, then
      `[ -n "$ODYSSEY_LAUNCH" ] && touch "$ODYSSEY_LAUNCH.quit" && echo launched || echo "not launched"`.
 4. **The index.** Only when `MEMORY.md` is past its target (16 KB or 150 lines), read
    `../index-it/SKILL.md` (from this skill's folder) and run its `apply` job without asking (it
-   never deletes). Otherwise skip it and load nothing for it. On a store's first index, index-it
+   deletes only replaced text, after its backup, and no whole file). Otherwise skip it and load
+   nothing for it. On a store's first index, index-it
    shows its proposal and stops; add the line "The memory index is past its target: run
    `/oncewright:index-it apply`." to the handoff's open flags, where the next session and
    `/oncewright:what-next` find it.

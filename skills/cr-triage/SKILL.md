@@ -144,8 +144,9 @@ git, so they need no approval. List each reply posted or not posted.
 
 Judge findings against this repo's documented intent. Read whichever exist: `CLAUDE.md`,
 or `AGENTS.md` when the repo has no `CLAUDE.md`; `CONTEXT.md`; `GLOSSARY.md`; every file in
-`docs/adr/` (a finding against an accepted ADR is a rejection); the plan that owns the
-current work (the authority on scope and on a deferral's target);
+`docs/adr/` (a finding against an accepted ADR is a rejection); the PR's description and its
+linked GitHub issues, the authority on scope, plus the repo's open plan in `docs/plans/` where
+one exists, which also names a deferral's target (with no PR, the plan sets the scope);
 `coderabbit_feedback_vetting.md` beside this file; and any `docs/*_CONTRACT.md`. For a third-party API, the vendor's docs are the source of truth. Earlier
 `.resolved` files show the depth to match.
 

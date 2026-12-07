@@ -5,6 +5,26 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.0.3] - 2026-12-07
+
+The memory skills keep only current state, and the review loop takes its scope from the pull
+request. No hook changed.
+
+### Changed
+
+- **Memory holds current state only.** `/oncewright:remember-session`, `/oncewright:wrap-up` and
+  `/oncewright:index-it` rewrite a note in place and delete the text a newer fact replaces. Before,
+  they kept it marked superseded, and `/oncewright:index-it retire` moved files to `archive/`; it
+  now deletes the files you approve. Facts that still hold are carried forward word for word, and
+  your rulings stay as you gave them until a newer one of yours replaces them. Before the first
+  deletion of a run, the whole memory folder is copied to `memory-backups/<date and time>/` beside
+  it, and a deleted note can be restored from there. A note whose name no longer fits it is renamed.
+  On a store kept under the old rules, index-it proposes deleting its `archive/` folder and the
+  files stamped `superseded_by`, and collapses state blocks marked superseded to the current one.
+- **`/oncewright:cr-triage` takes scope from the pull request.** The PR's description and its
+  linked GitHub issues decide what is in scope, with the repo's open plan in `docs/plans/` where
+  one exists. Before, the plan alone did.
+
 ## [2.0.2] - 2026-12-02
 
 A fix for the review loop. No hook changed.

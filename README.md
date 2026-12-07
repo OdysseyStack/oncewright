@@ -262,7 +262,10 @@ Around the cycle:
   session at one point, at wrap-up or when you ask, keeps your rulings in your own words, and
   updates the file that owns a topic instead of adding another. That folder,
   `~/.claude/projects/<a folder named after the repo's path>/memory/`, is on your machine only:
-  it isn't committed, and teammates don't share it.
+  it isn't committed, and teammates don't share it. A note keeps only its current state: text a
+  newer fact replaces is deleted, and before the first deletion of a run the whole folder is
+  copied to `memory-backups/<date and time>/` beside it, where a deleted note can be restored
+  from. Delete old copies when you no longer need them.
 - **Docs that drift.** Every gate run has a docs stage, the kit's docs check
   (`scripts/odyssey.mjs docs check`), a script that costs no model tokens. It finds the repo's
   instruction files by walking the repo, git-ignored ones included, with the files they import,
