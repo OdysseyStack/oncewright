@@ -25,7 +25,8 @@ const TAIL = 256 * 1024; // transcripts grow large, and the last request is near
 
 // The tokens the transcript's last request sent, counted as Claude Code counts used_percentage
 // (input, cache writes and cache reads), or 0 when the tail holds none since the last compaction.
-function lastContext(file) {
+// A helper agent's own transcript (agent-mark.mjs) holds only sidechain entries.
+export function lastContext(file, sidechain = false) {
   let text;
   try {
     const fd = openSync(file, "r");
@@ -48,7 +49,7 @@ function lastContext(file) {
       continue; // the line the tail cut in two, or one still being written
     }
     if (entry?.type === "system" && entry.subtype === "compact_boundary") return 0;
-    const u = entry?.type === "assistant" && !entry.isSidechain ? entry.message?.usage : null;
+    const u = entry?.type === "assistant" && Boolean(entry.isSidechain) === sidechain ? entry.message?.usage : null;
     const tokens = (u?.input_tokens ?? 0) + (u?.cache_creation_input_tokens ?? 0) + (u?.cache_read_input_tokens ?? 0);
     if (tokens > 0) return tokens;
   }

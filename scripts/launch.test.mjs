@@ -6,13 +6,14 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { HANDOFF, flagBase, launch } from "./launch.mjs";
 import { tap } from "./statusline.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOOK = path.join(HERE, "..", "hooks", "wrap-up-stop.mjs");
 const SCRIPT = path.join(HERE, "odyssey.mjs");
+const COPIES = path.join(HERE, "..", "lib", "copies.mjs");
 const WIN = process.platform === "win32";
 delete process.env.CLAUDE_CONFIG_DIR; // the machine extras follow it; every test here sets its own HOME
 const scratch = realpathSync.native(mkdtempSync(path.join(tmpdir(), "odyssey-launch-")));
@@ -424,4 +425,97 @@ test("when ~/.local/bin isn't on the PATH, launcher install prints the line that
   const rc = process.platform === "darwin" ? "~/.bash_profile" : "~/.bashrc";
   assert.ok(out.includes(`  echo 'export PATH="$HOME/.local/bin:$PATH"' >> ${rc}\n`), out);
   assert.ok(out.includes(`Until then, run ${path.join(home, ".local", "bin", "zq-path")}.`), out);
+});
+
+test("a launcher in deny mode starts every session with --settings naming a file that turns deny-instead-of-prompting on, and every session gets the repo's top", async () => {
+  const logged = `appendFileSync(log, JSON.stringify({ argv: process.argv.slice(2), root: process.env.ODYSSEY_ROOT }) + "\\n");`;
+  const { bin, log } = stubClaude(`const first = !existsSync(log);
+${logged}
+if (!first) process.exit(3);
+wrapUp();
+setTimeout(() => process.exit(9), 5000);`);
+  const root = fresh("repo");
+  const home = fresh("home");
+  await launch({ root, prompt: "start here", claude: bin, home, env: { ...process.env, ODYSSEY_DENY: "1" }, pollMs: 20, graceMs: 50, log: () => {} });
+  const file = path.join(home, ".claude", "odyssey-launch", "deny-settings.json");
+  const runs = readFileSync(log, "utf8").trim().split(/\r?\n/).map((line) => JSON.parse(line));
+  assert.deepEqual(runs.map((r) => r.argv), [["--settings", file, "start here"], ["--settings", file, HANDOFF]], "the session after a wrap-up too");
+  assert.deepEqual(runs.map((r) => r.root), [root, root]);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { permissions: { denyInsteadOfPrompting: true } });
+
+  const plain = stubClaude(`${logged}\nprocess.exit(0);`);
+  const env = { ...process.env };
+  delete env.ODYSSEY_DENY;
+  await launch({ root, prompt: "go", claude: plain.bin, home: fresh("home"), env, pollMs: 20, graceMs: 50, log: () => {} });
+  assert.deepEqual(JSON.parse(readFileSync(plain.log, "utf8")), { argv: ["go"], root }, "no deny mode: no flag, and the repo's top all the same");
+});
+
+test("wrap-up's handoff path follows ODYSSEY_ROOT, so a launched session that moved into a worktree writes where the launcher reads", async () => {
+  if (WIN) return; // a POSIX shell feature; CI counts a skipped test as a failure
+  const wrap = readFileSync(path.join(HERE, "..", "skills", "wrap-up", "SKILL.md"), "utf8");
+  const slot = wrap.match(/`(\$\{ODYSSEY_ROOT:-\.\}.directives.handoff.current\.md)`/)?.[1];
+  assert.ok(slot, "wrap-up names the handoff by ODYSSEY_ROOT");
+  const root = fresh("repo");
+  const tree = fresh("worktree");
+  mkdirSync(path.join(root, "directives", "handoff"), { recursive: true });
+  const wrote = spawnSync("sh", ["-c", `printf 'carry on with the cart\\n' > ${slot}`], { cwd: tree, env: { ...process.env, ODYSSEY_ROOT: root }, encoding: "utf8" });
+  assert.equal(wrote.status, 0, wrote.stderr);
+  assert.ok(!existsSync(path.join(tree, "directives")), "nothing lands in the worktree");
+  const { bin, log } = stubClaude(`appendFileSync(log, process.argv[2] + "\\n");\nprocess.exit(0);`);
+  await launch({ root, claude: bin, home: fresh("home"), pollMs: 20, graceMs: 50, log: () => {} });
+  assert.equal(readFileSync(log, "utf8").trim(), HANDOFF, "the launcher finds the message");
+});
+
+test("launcher install --deny records deny mode in the command, status shows it, and a reinstall without the flag keeps it", () => {
+  const home = fresh("home");
+  const root = fresh("proj");
+  spawnSync("git", ["init", "-q"], { cwd: root });
+  const bin = path.join(home, ".local", "bin");
+  const env = { ...process.env, HOME: home, USERPROFILE: home, SHELL: "/bin/sh", PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+  const run = (...args) => spawnSync(process.execPath, [SCRIPT, "launcher", ...args], { cwd: root, env, encoding: "utf8" });
+  const file = path.join(bin, WIN ? "zq-deny.cmd" : "zq-deny");
+  const added = run("install", "zq-deny", "--deny");
+  assert.equal(added.status, 0, added.stderr);
+  assert.match(added.stdout, /deny mode/i);
+  assert.match(readFileSync(file, "utf8"), WIN ? /^setlocal\r\nset ODYSSEY_DENY=1\r$/m : /^export ODYSSEY_DENY=1$/m);
+  if (!WIN) assert.equal(spawnSync("sh", ["-n", file]).status, 0, "the command still parses");
+  assert.equal(run("status").stdout, "Launcher: `zq-deny` (deny mode), up to date.\n");
+  assert.equal(run("install", "zq-deny").status, 0);
+  assert.match(readFileSync(file, "utf8"), /ODYSSEY_DENY=1/, "setup's refresh keeps the choice");
+  assert.equal(run("remove", "zq-deny").status, 0);
+  assert.equal(run("install", "zq-deny").status, 0);
+  assert.doesNotMatch(readFileSync(file, "utf8"), /ODYSSEY_DENY/, "made without the flag: no deny line");
+  assert.equal(run("status").stdout, "Launcher: `zq-deny`, up to date.\n");
+});
+
+test("the launcher's copy counts as stale only when a kit launcher exists, and launcher refresh replaces it from a repo with none", () => {
+  const home = fresh("home");
+  const root = fresh("proj");
+  spawnSync("git", ["init", "-q"], { cwd: root });
+  const env = { ...process.env, HOME: home, USERPROFILE: home, SHELL: "/bin/sh" };
+  const copy = path.join(home, ".claude", "odyssey-launch.mjs");
+  mkdirSync(path.dirname(copy), { recursive: true });
+  writeFileSync(copy, "// an older launcher\n");
+  const stale = () => {
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", `import { staleCopies } from ${JSON.stringify(pathToFileURL(COPIES).href)}; console.log(JSON.stringify(staleCopies()));`], { env, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  };
+  const run = (...args) => spawnSync(process.execPath, [SCRIPT, "launcher", ...args], { cwd: root, env, encoding: "utf8" });
+  assert.deepEqual(stale(), [], "no kit launcher on this machine: no notice");
+  assert.match(run("refresh").stdout, /^Launcher: none on this machine/);
+  assert.equal(readFileSync(copy, "utf8"), "// an older launcher\n", "and refresh changes nothing");
+  const bin = path.join(home, ".local", "bin");
+  mkdirSync(bin, { recursive: true });
+  const other = fresh("other");
+  writeFileSync(path.join(bin, WIN ? "zq-other.cmd" : "zq-other"), WIN ? `@echo off\r\nrem odyssey-launcher: ${other}\r\n` : `#!/bin/sh\n# odyssey-launcher: ${other}\n`);
+  writeFileSync(path.join(bin, "zq-unrelated"), "#!/bin/sh\necho someone else's\n");
+  assert.deepEqual(stale(), [copy], "another repo's launcher runs the old copy");
+  assert.match(run("status").stdout, /`launcher refresh`/, "a repo with no launcher still names the refresh");
+  const done = run("refresh");
+  assert.equal(done.status, 0, done.stderr);
+  assert.match(done.stdout, /^Launcher: replaced /);
+  assert.ok(readFileSync(copy).equals(readFileSync(path.join(HERE, "launch.mjs"))));
+  assert.deepEqual(stale(), []);
+  assert.match(run("refresh").stdout, /up to date/);
 });

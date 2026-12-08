@@ -18,3 +18,6 @@
     files in its handoff file), writes a handoff file of its own (what's done, what's next,
     decisions the code doesn't show), stops and replies. Wait for every reply, then name each
     handoff file under **First** in the handoff.
+  - A reply that starts `CHECKPOINT <path>` is an agent that passed the wrap-up mark and stopped
+    on its own (the `agent-mark` hook told it to): name that file under **First** too, with the
+    agent's brief, so the next session resumes the work in a fresh agent.

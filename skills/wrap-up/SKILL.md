@@ -16,8 +16,9 @@ own files: a task's limit such as "don't change any files" covers the task's wor
    Otherwise skip this and load nothing for it.
 2. **Read, in one Bash call:** `../handoff/references/write.md` (from this skill's folder), the
    memory directory's `MEMORY.md` (the store named in your system prompt) and the memory files
-   that own what this session changed, `directives/handoff/current.md`, and
-   `git status --short --branch`. With more than about 10 memory files, add
+   that own what this session changed, `${ODYSSEY_ROOT:-.}/directives/handoff/current.md` (the
+   launcher sets `ODYSSEY_ROOT` to the repo it opened, so from a worktree the handoff still goes
+   where it reads), and `git status --short --branch`. With more than about 10 memory files, add
    `../remember-session/SKILL.md` and follow its §3 when you write.
 3. **Write, in one Bash call** (heredocs). If `current.md` holds another session's message, show
    it and ask instead; do not quit.
@@ -34,7 +35,12 @@ own files: a task's limit such as "don't change any files" covers the task's wor
      Update the file that owns a topic rather than adding a sibling, and give each touched file
      one hook-first line in `MEMORY.md`.
      The branch, commits and next step go in the handoff, not in memory.
-   - **The handoff,** per `write.md` (read in step 2; do not load it again).
+   - **The handoff,** per `write.md` (read in step 2; do not load it again). If a tool call this
+     session was refused because nobody could approve it (Claude Code's answer says the session
+     "has no approval surface"), list each under its open flags as
+     **Refused while you were away**: the tool and its command or path, cut to one line with any
+     secret value left out, so the user can approve and rerun it; never one a hook blocked, such
+     as the secrets guard's.
    - **Last,** `wc -c -l` of `MEMORY.md`, then
      `[ -n "$ODYSSEY_LAUNCH" ] && touch "$ODYSSEY_LAUNCH.quit" && echo launched || echo "not launched"`.
 4. **The index.** Only when `MEMORY.md` is past its target (16 KB or 150 lines), read

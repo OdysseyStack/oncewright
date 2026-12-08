@@ -159,7 +159,8 @@ Each prints one line saying whether that one is off, on and up to date, or on an
 refresh. Ponytail is on when its skills are already in this session, and has nothing to refresh.
 
 Without asking, run the install command below only for each one whose line says it needs a
-refresh (the launcher's with the name its line gives), and show what it prints. Leave one that is
+refresh (the launcher's with the name its line gives, or `launcher refresh` when its line names
+that), and show what it prints. Leave one that is
 up to date alone: its install would change nothing. Offer the ones that
 are off in one call of the question tool, a line each, as multi-select questions of at most four
 options each (the tool's limit), with the status bar, the launcher, the tips
@@ -190,7 +191,13 @@ and ponytail is another author's plugin:
 When the launcher is picked, ask for its name in one call of the question tool, a question of
 its own: the name `launcher status` said is free as the first option, marked recommended, and
 Skip the launcher as the second; the tool's Other lets the user type a name. When the status
-named no free name, or the install refuses one, ask again for a name the user types.
+named no free name, or the install refuses one, ask again for a name the user types. In the same
+call, ask a second question, deny mode, with Off (recommended) first and On second: with it on, a
+call that would wait on a permission prompt is refused instead and the session goes on, and the
+next session's handoff lists each refused call to approve and rerun. It needs Claude Code 2.1.319
+or newer, and wrap-up's own read and write calls must be allowed (auto mode, or allow rules for
+them), or a session refuses those too and the chain stops at wrap-up. With On, install it with
+`launcher install <name> --deny`.
 
 Run the install command for each one picked, and show each output as it prints it. The two mods
 need Claude Code 2.1.288 or newer, and load from the next session the user starts. For

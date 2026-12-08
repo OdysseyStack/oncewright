@@ -19,7 +19,8 @@ decided and learned, not from scratch.
   handoff ran without a prompt in auto mode; in Manual mode each wrap-up asked twice (for its one
   read call, and for its one write call, which saves the handoff, memory and the flag the
   launcher waits for) and each handoff once (for its call that reads and resets the handoff), and
-  the loop waited for each approval. Any other permission prompt stops it too.
+  the loop waited for each approval. Any other permission prompt stops it too, unless you turn
+  on the launcher's deny mode (below).
 - **It stays inside the task.** Planned work stays inside the files its plan names, open choices
   are decided instead of asked about, and a hook runs the repo's gate before every commit Claude
   makes. In the [benchmark](#the-benchmark) below, none of its 60 runs changed anything outside
@@ -311,15 +312,28 @@ passed between them is a file:
 | 2. Fix | a request to make the accepted fixes in the `.resolved` file | the `.resolved` verdicts and the findings file | the fix commit, pushed to the PR |
 
 **What triage does.** `/oncewright:cr-triage #N` waits for CodeRabbit to finish reviewing the
-latest push (it usually takes 3–4 minutes), then checks whether the PR is ready to merge: no new
+latest push (see "The wait" below), then checks whether the PR is ready to merge: no new
 actionable findings since the last round, every nitpick, outside-diff comment and non-LGTM
 "additional comment" disposed, each accepted one fixed in a commit CodeRabbit has since
 reviewed, no answer from CodeRabbit to one of triage's replies that leads triage to change a
-verdict, CodeRabbit's report on the latest commit saying it was reviewed, CI green, a clean
-merge state, and no unresolved thread but a deferred finding's. A run that failed can still show
-green, so triage goes by the report's words, and asks CodeRabbit for a full review when the run
-failed. If the PR is ready, triage says so and stops; it merges only when
-you asked it, in that session, to merge that PR once it's ready.
+verdict, the latest commit reviewed by CodeRabbit's own report, CI green, a clean merge
+state, and no unresolved thread but a deferred finding's. If the PR is ready, triage says so and
+stops; it merges only when you asked it, in that session, to merge that PR once it's ready.
+
+**The wait.** A script waits for CodeRabbit, so the waiting itself takes no model turns: it runs in
+the background, looks at the PR through `gh` once a minute for up to 75 minutes, and ends with one
+line that wakes the session. It reads what CodeRabbit's report on the latest commit says, not its
+color, because a review that failed or met a limit can still show as passing.
+
+- **Reviewed:** triage goes on.
+- **Your plan's review limit was met:** the script waits until the time CodeRabbit names, then
+  triage asks for one review and waits again.
+- **The review failed:** triage asks for one full review and waits again.
+- **Anything else:** triage tells you and stops. Reviews are paused or skipped, the PR is a draft
+  or closed, a review it asked for didn't start or failed too, a limit lasts past the 75 minutes,
+  or CodeRabbit reported nothing in 10 minutes (check that its GitHub app covers the repo).
+
+The wait ends with the session: to pick the PR up later, run `/oncewright:cr-triage #N` again.
 
 If it isn't, triage writes two files:
 
@@ -432,8 +446,7 @@ It still stops for you when:
 
 - the fixer stops with a question,
 - the gate won't go green,
-- the git state is unexpected, or CodeRabbit is paused, skipped, or hasn't reviewed within
-  about 10 minutes,
+- the git state is unexpected, or CodeRabbit's review won't come by waiting (**The wait**, above),
 - or the PR is ready to merge — merging is yours, unless you asked triage, in that session, to
   merge that PR once it's ready.
 
@@ -456,7 +469,9 @@ takes its session's effort, so set it with `/effort` before the run.
 session's scheduled jobs and waits for its background agents to report, saves what the session
 decided and learned to memory and writes the next session's handoff, then tidies the memory
 index when the index is past its target. It asks only when the handoff file already holds
-another session's message. Type it yourself at any point; past the wrap-up mark, the band
+another session's message. A `/goal` still active becomes the handoff's first task, word for word;
+the goal itself ends with the session, so type `/goal <condition>` in the next one to turn it back
+on. Type it yourself at any point; past the wrap-up mark, the band
 below offers it, and in a session the [launcher](#the-launcher) started, the kit runs it by itself.
 
 **The wrap-up mark** is how full the context gets before wrap-up is due: 35% of the context
@@ -480,6 +495,15 @@ draw on its screen, as [peek](#peek-experimental) is: it loads from `~/.claude/o
 a folder `CLAUDE_CODE_PLUGIN_DIRS` in your user settings names, so it needs Claude Code 2.1.288
 or newer and starts with your next session. To remove it, run
 `node <the kit's folder>/scripts/odyssey.mjs mod remove wrap-up`.
+
+**Helper agents** (the Agent tool's) have contexts of their own, which the band and the launcher
+don't see. Past the mark, the `agent-mark` hook tells such an agent, after its next tool call, to
+commit what it changed locally, write a handoff file in `directives/handoff/agents/`, stop, and
+reply `CHECKPOINT <path>`; the session that started it then starts a fresh agent from that file
+(`/oncewright:cr-triage` does this for its fixer, wrap-up names the file in the next session's
+handoff, and for an agent you started, ask Claude to). It asks again every 100k tokens past the
+mark. The hook takes the agent's window as 1M tokens, so the mark is 300k tokens, or less with a
+lower `ODYSSEY_WRAPUP_PCT`; an agent on a smaller window compacts before it is told.
 
 ### The launcher
 
@@ -506,15 +530,25 @@ What it needs, and what it doesn't do:
   passes that on to the kit's Stop hook. Without the bar, wrap-up never starts by itself: run it
   yourself, and the launcher still starts the next session.
 - **Permissions.** Claude still stops for anything your permission settings ask about. For work
-  that runs unwatched, allow what it needs first.
+  that runs unwatched, allow what it needs first, or pick **deny mode** at setup (off by
+  default; Claude Code 2.1.319 or newer): each session starts with Claude Code's
+  `denyInsteadOfPrompting` setting, so a call that would wait on a prompt is refused and the
+  session goes on, and wrap-up lists each refused call in the next session's handoff, to approve
+  and rerun. It lists only the refusals the session still holds, so a session compacted before
+  wrap-up may leave some out. Wrap-up's own calls must be allowed too (auto mode, or allow rules),
+  or they are refused and the chain stops at wrap-up.
+- **Worktrees.** A session that moved into a git worktree still writes its handoff to the repo the
+  launcher opened, which every launched session gets as `ODYSSEY_ROOT`.
 - **Stopping.** Quit Claude Code without wrapping up (`/exit`, or Ctrl+C twice), and the
   launcher ends with it. After three sessions in a row that each wrapped up within 5 minutes of
   starting, likely each started past the mark, it stops and says why.
 
 Setup writes the command to `~/.local/bin` and refuses a name your shell already knows. When that
 folder isn't on your PATH, it prints the line that adds it for your shell, and the full path to
-run until you open a new terminal. `/oncewright:setup status` names the repo's launcher. To remove
-it, run `node <the kit's folder>/scripts/odyssey.mjs launcher remove <name>` in the repo.
+run until you open a new terminal. `/oncewright:setup status` names the repo's launcher. Every
+launcher runs one shared script, `~/.claude/odyssey-launch.mjs`; after a kit update, setup
+replaces it, from any repo (`launcher refresh`). To remove a launcher, run
+`node <the kit's folder>/scripts/odyssey.mjs launcher remove <name>` in the repo.
 
 ## Finding your place: make-a-path and what-next
 
@@ -710,7 +744,7 @@ for `oncewright@odyssey-ai`.
    - the kit's two lines in `.gitignore`.
 5. On your machine, delete what's left. In `~/.claude`: `odyssey-trust.json`, the record of the
    commands you approved; `odyssey-loads/`, the load log, if you turned it on; and
-   `odyssey-launch/`, a launcher's flag files. In the folder that holds your user settings,
+   `odyssey-launch/`, a launcher's flag files and deny mode's settings file. In the folder that holds your user settings,
    `~/.claude` or the one `CLAUDE_CONFIG_DIR` names: `settings.json.before-odyssey`, setup's
    copy of your settings from before its first edit, which can still hold your old status line;
    `odyssey-launch.mjs`, if you had a launcher; peek's scratch files, `scratch.png`,
@@ -1066,10 +1100,10 @@ store of approved folders stay; [Removing it](#removing-it), step 5, names them.
 
 ## Hooks
 
-Eleven hooks, each its own process. Ten are Node scripts wired in exec form (`node <script>`, no
+Thirteen hooks, each its own process. Twelve are Node scripts wired in exec form (`node <script>`, no
 shell), so they start the same way on macOS, Linux and Windows; `node-check` is a plain shell
-script, since its job is to run where Node can't. Five are always on: the two file guards,
-`node-check`, the session-start hook, and `bash-guard`'s zsh guard. `bash-guard`'s commit gate is on wherever the
+script, since its job is to run where Node can't. Seven are always on: the two file guards,
+`node-check`, the session-start hook, `agent-mark`, `pre-compact`, and `bash-guard`'s zsh guard and push hint. `bash-guard`'s commit gate is on wherever the
 config names gate stages; `wrap-up-stop` acts only in sessions the launcher started; the rest
 are switched on per repo in `.claude/odyssey.json`. None adds to Claude's context until it
 fires.
@@ -1077,14 +1111,16 @@ fires.
 | Hook | Fires | Does | On | When it fails |
 |---|---|---|---|---|
 | `node-check` | when a session starts, resumes, is cleared or is compacted | prints nothing when `node` is 22 or later; otherwise shows you that the kit's hooks need Node.js 22 or later, that without `node` the secrets guard blocks every edit and shell command (Claude Code 2.1.295 or later), and that `claude plugin disable oncewright` turns the kit off. On Windows it runs under Git Bash, which Git for Windows installs | always | open |
-| `session-start` | when a session starts, resumes, is cleared or is compacted | tells Claude, before its first turn, that the session was compacted or that a handoff message is waiting, without reading the message to it; and shows you a line for a waiting handoff, and one naming any copy setup made outside the plugin (the status bar, a mod, the launcher) that differs from this kit version's, except after a compaction | always | open |
+| `session-start` | when a session starts, resumes, is cleared or is compacted | tells Claude, before its first turn, that the session was compacted, that a handoff message is waiting, or how many timers wait in `directives/handoff/timers.md`, without reading either file to it; and shows you a line for a waiting handoff or timer, and one naming any copy setup made outside the plugin (the status bar, a mod, the launcher's script when a launcher is installed) that differs from this kit version's, except after a compaction | always | open |
 | `load-log` | when Claude Code loads an instruction file: a `CLAUDE.md`, a rule, or a file one of them imports | writes one line naming the file, the session and why it loaded to `~/.claude/odyssey-loads/`, which the docs check and `/oncewright:audit` read; past 256 KB the log starts over. An `AGENTS.md` that Claude Code reads without an import sends no load event, so the log never lists it | `hooks.loadLog` | open: Claude Code ignores its result |
 | `protect-env`, the secrets guard | before Edit, Write, MultiEdit, NotebookEdit, Bash, PowerShell and the MCP file tools | blocks a write to a secret file, and keeps Claude's tools off the trust file and the approve command | always | closed: an error inside it blocks, and so does a failure to start or a timeout (Claude Code 2.1.295 or later) |
 | `protect-managed` | before Edit, Write, MultiEdit, NotebookEdit | blocks edits to a file `/oncewright:setup` stamped | always | open |
-| `bash-guard` | before Bash and PowerShell | the zsh guard: blocks a Bash command that uses zsh's `${(P)…}` or `${(f)…}`, which Claude Code's safety check refuses, and names the plain test to use. The commit gate: before a `git commit` (`git -C <dir> commit` and a commit in a chain included), runs `gate.stages` and the docs stage, every one to its end, once trusted, and blocks the commit with the failing stages' names and the end of their output; a green gate is silent | the zsh guard always; the commit gate when `gate.stages` is set, unless `hooks.commitGate` is `false` | open |
+| `bash-guard` | before Bash and PowerShell | the zsh guard: blocks a Bash command that uses zsh's `${(P)…}` or `${(f)…}`, which Claude Code's safety check refuses, and names the plain test to use. The commit gate: before a `git commit` (`git -C <dir> commit`, a commit in a chain and one behind `if` or `{` included; after a `cd` to a folder that exists, that folder is checked as well as the one the command started in), runs `gate.stages` and the docs stage, every one to its end, once trusted, and blocks the commit with the failing stages' names and the end of their output; a green gate is silent. The push hint: on a `git push` from a branch `/oncewright:cr-triage` has triaged, tells Claude, in one line, which command waits for CodeRabbit's next review if you asked to automate the PR | the zsh guard and the push hint always; the commit gate when `gate.stages` is set, unless `hooks.commitGate` is `false` | open |
 | `protect-manifest` | before Edit, Write, MultiEdit, NotebookEdit | blocks hand edits to `package.json`, the npm, yarn and pnpm lockfiles, and `protect.manifests` | `hooks.protectManifest` | open |
 | `protect-append-only` | before Edit, Write, MultiEdit, NotebookEdit | blocks any edit to `protect.readOnly`, and anything but an append to `protect.appendOnly` | `hooks.protectAppendOnly` | open |
 | `post-edit` | after Edit, Write, MultiEdit | formats the edited file with the repo's own Prettier and ESLint (`hooks.formatOnEdit`, once trusted), then flags relative imports without a `.js` extension in TypeScript under `srcDirs` and `testDirs` (`hooks.esmImportExtension`) | each switch | open |
+| `agent-mark` | after every tool call | in a helper agent (the Agent tool's) past the [wrap-up mark](#wrap-up-and-the-launcher-recommended), tells the agent to commit locally, write a handoff file in `directives/handoff/agents/`, stop and reply `CHECKPOINT <path>`, and again every 100k tokens past it. A main-session call exits at once, but it is still one more Node start per tool call: about 25 ms on the Mac we timed, 3 ms more than Node starting with nothing to run | always | open |
+| `pre-compact` | before Claude Code compacts the conversation, by `/compact` or by itself | asks the summary to keep the plan and its current step, the files changed and to change, the branch and what is committed or pushed, the decisions and their reasons (your rulings in your words), open questions, the checks run, and the next step. Claude Code takes a PreCompact hook's output as instructions for the summary; this one reads nothing | always | open: the summary is made as usual |
 | `wrap-up-stop` | when Claude stops, in a session the [launcher](#the-launcher) started | past the wrap-up mark, asks Claude to run `/oncewright:wrap-up`, never twice in a row; after wrap-up's last step, tells the launcher to start the next session, once no background agent, workflow, teammate, shell task or Monitor is still running | in sessions the launcher started | open |
 | `typecheck-gate` | when Claude stops while the working tree holds uncommitted TypeScript changes under `srcDirs` or `testDirs` | runs `hooks.typecheckGate.command`, once trusted; errors send Claude back to fix them, with the end of a long report kept, and a second failure yields to you. A change committed before the stop is not checked here: the commit gate covers commits | `hooks.typecheckGate.enabled` | open |
 
@@ -1097,20 +1133,20 @@ unresolvable path is a block, not a pass. The others fail open: on an
 error of their own they let the call through without a message. An invalid config, or a start
 folder that can't be read, is announced once per session; the opt-in hooks are then off and the
 secrets guard keeps its default patterns, so neither locks a session. Timeouts are explicit: 10
-seconds for `node-check`, the file guards, the session-start hook, the load log and
-`wrap-up-stop`, 30 for `post-edit`, the typecheck gate's own `timeoutSec` (default 300, at most
+seconds for `node-check`, the file guards, the session-start hook, the load log,
+`agent-mark`, `pre-compact` and `wrap-up-stop`, 30 for `post-edit`, the typecheck gate's own `timeoutSec` (default 300, at most
 590) under a 600-second ceiling, and 570 seconds for all the commit gate's stages together, under
 `bash-guard`'s 600-second ceiling, which its zsh guard shares. A typecheck gate that
 times out lets the turn end and says so; a commit gate stage still running at its limit fails
 the gate, so the commit waits.
 
-**Runs fully offline.** No hook sends anything anywhere. The network access in the kit is what
-you run yourself: `gh`, CodeRabbit's CLI, and your own gate commands
+**Runs fully offline.** No hook sends anything anywhere. The network access in the kit is in what
+Claude runs for you: `gh`, CodeRabbit's CLI, and your own gate commands
 ([What it runs, writes and sends](#what-it-runs-writes-and-sends)).
 
 **Subagents too.** Hooks fire on the tool calls of subagents, a fixer agent's included.
 
-**Tests.** Each hook, the setup script and the status bar have tests under `hooks/` and `scripts/`, run with
+**Tests.** Each hook, the setup script and the status bar have tests under `hooks/`, `lib/` and `scripts/`, run with
 `node --test "**/*.test.mjs"` from the plugin root (`node --test hooks/protect-env.test.mjs` for
 the guard alone). Peek's and the wrap-up band's tests run with `claude plugin test mods/peek` and
 `claude plugin test mods/wrap-up`. CI runs all of them on macOS, Linux and Windows, the
@@ -1192,7 +1228,8 @@ checked.
 Every hook reads the config of the folder the session started in, with three exceptions for
 another checkout of the same repo (a linked git worktree, or the repo's own checkout seen from a
 session started in one): `post-edit` reads the config of the checkout the edited file is in, the
-commit gate runs the gate stages of the checkout the commit goes into, and the typecheck gate
+commit gate runs the gate stages of the checkout the command started in, or the one `git -C` names, and of
+the one a `cd` moved it into, and the typecheck gate
 checks the checkout Claude's current folder is in. The gate follows that
 folder only, so a TypeScript file edited in another checkout while Claude's folder stays in the
 session's own gets the import check but not the gate. The formatter runs the Prettier and ESLint
@@ -1206,7 +1243,14 @@ in `/config`, loads another set; the load log shows what did load.
 The commit gate reads a command the way a shell splits it, so it finds `git commit` after
 `&&`, `;` or a pipe, with `-C` or other git options in front, and not in quoted text, a comment,
 a heredoc body or `git commit-tree`. A commit inside `bash -c "…"`, a `$(…)` or a git alias is not
-seen, and a commit into another repo is left to that repo's own sessions. It runs only the
+seen, and another repo's gate is never run. The folder the command started in is always
+checked; a `cd`, `pushd` or `Set-Location` earlier in the command adds the folder it moved to,
+when that folder exists and is a checkout of this repo, even when the command leaves it again
+before the commit. So a `cd` the gate can't follow (a
+`$VAR`; in Git Bash on Windows, a `/c/…` path or a backslash path in double quotes) never skips
+it, and after `cd <another repo or worktree> && git commit` this checkout's gate still runs and
+can block the commit; the message names the checkout that failed. `git -C <dir> commit` checks
+only the checkout the commit goes into. It runs only the
 stages the config names, never `package.json`'s scripts as a fallback, and has no `fix` mode.
 A gate whose stages take more than 570 s in all fails every commit on time; keep the slow suites
 for CI. A stage that leaves a background process holding its output keeps the gate waiting for
@@ -1250,7 +1294,7 @@ message or a heredoc body (use `git commit -F` or `--body-file` instead); `ls -o
 
 ## What it runs, writes and sends
 
-The kit sends nothing and fetches nothing itself. Network access comes only from what Claude
+The kit opens no connection of its own. Network access comes only from what Claude
 runs for you, such as `gh` and CodeRabbit's CLI in the review loop, your own gate commands, and
 the web pages a skill like `/oncewright:look-it-up` reads through Claude Code's own tools. The page
 `/oncewright:untangle` writes loads Tailwind and Mermaid from their CDNs when you open it in a
@@ -1258,26 +1302,33 @@ browser, and an editor that fetches the config's `$schema` URL is the editor's d
 
 What runs on your machine, part by part:
 
-- **The hooks:** ten Node scripts Claude Code starts on its events; [Hooks](#hooks) lists each.
+- **The hooks:** twelve Node scripts Claude Code starts on its events; [Hooks](#hooks) lists each.
   They read the repo's config and the files a call names, and some run `git` to read the repo;
   `wrap-up-stop` also reads the last 256 KB of the session's transcript, for the token counts of
-  the turn's last request.
+  the turn's last request, and `agent-mark` the last 256 KB of a helper agent's transcript, which
+  Claude Code keeps beside the session's.
   Three run your own commands, each only once you approve it: the commit gate runs
   `gate.stages` and `docs.check` through a shell, the typecheck gate runs its command, and
-  the formatter runs your repo's Prettier and ESLint. Two write outside the repo: `load-log`,
+  the formatter runs your repo's Prettier and ESLint. Two write under `~/.claude`: `load-log`,
   under `~/.claude/odyssey-loads/` when `hooks.loadLog` is on, and `wrap-up-stop`, which turns
   the flag wrap-up leaves in `~/.claude/odyssey-launch/` into the launcher's signal. A hook that
   shows you a notice once per session marks it shown with an empty file, `odyssey-notice-<id>`,
-  in the system's temp folder.
+  in the system's temp folder, and `agent-mark` marks each note it sends a helper agent there
+  with an empty file, `odyssey-agent-mark-<id>-<step>`.
 - **Setup:** it runs each gate stage it proposes once, through Claude's shell tool, to time it,
   then its script, `scripts/odyssey.mjs`, writes the repo files listed under Fitting it to a
   repo, above. The approve command, which you run yourself, writes the trust record described
   under Trust, above.
+- **The review loop's script:** when triage runs `scripts/odyssey.mjs cr state` or `cr wait`, it
+  reads the pull request, its CodeRabbit report, reviews and comments from GitHub through your
+  signed-in `gh`, `cr wait` once a minute while it waits. It changes nothing on GitHub and writes
+  no file.
 - **The status bar:** the status line you had before, if any; in a session the launcher
   started, it also writes the context's percentage and the window's size to
   `~/.claude/odyssey-launch/`.
 - **The launcher:** `claude` and `git`, with three small flag files in
-  `~/.claude/odyssey-launch/` while it runs, and `taskkill` on Windows to end a session.
+  `~/.claude/odyssey-launch/` while it runs (in deny mode, also `deny-settings.json` there,
+  which stays), and `taskkill` on Windows to end a session.
   `launcher install`, and `launcher status`, which setup runs each time to propose a free name,
   run `command -v <name>` in an interactive shell (`$SHELL -i`; `where` on Windows) to see
   whether a name is taken, so your shell's startup files run too, even if you add no launcher.
@@ -1317,13 +1368,14 @@ oncewright/
                       wrap-up (+ references/), write-for-me
   hooks/              hooks.json; node-check.sh, session-start, load-log, protect-env,
                       protect-managed, protect-manifest, protect-append-only, bash-guard, post-edit,
-                      typecheck-gate, wrap-up-stop;
+                      typecheck-gate, wrap-up-stop, agent-mark, pre-compact;
                       their tests
   lib/                shared by the hooks and the script: config resolution, trust, the docs
-                      check, the handoff file, what `next` and `open` read, the stamp, the
-                      copies setup makes outside the plugin
+                      check, the handoff file, what `next` and `open` read, CodeRabbit's
+                      review of a PR and its test, the stamp, the copies setup makes outside
+                      the plugin
   scripts/            odyssey.mjs: config | plan | apply | status | doctor | trust |
-                      docs check | bar | tips | mod | launcher | next | open;
+                      docs check | bar | tips | mod | launcher | next | open | cr;
                       statusline.mjs, the status bar setup copies into ~/.claude;
                       launch.mjs, the launcher setup copies there;
                       their tests
@@ -1335,8 +1387,6 @@ oncewright/
   .github/workflows/  ci.yml: node --test on three operating systems, its count checked
                       against the tests the files define; the mods' tests on the same three;
                       plugin validate; survey.py compiled and its size limits tested.
-                      claude-security.yml: a Claude Security scan of a pull request to this
-                      repo, when it gets the security-scan label
   README.md  CREDITS.md  SECURITY.md  CHANGELOG.md  LICENSE  .gitattributes
 ```
 

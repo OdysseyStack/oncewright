@@ -1049,6 +1049,75 @@ test("cr-triage's round is vetting then one fixer from the .resolved, and a reje
   assert.doesNotMatch(skill, /work order/);
 });
 
+test("cr-triage waits by script, in the background past the wait's cap, and never by re-checking", () => {
+  const skill = readFileSync(path.join(PLUGIN, "skills", "cr-triage", "SKILL.md"), "utf8");
+  assert.match(skill, /odyssey\.mjs" cr state <N>/);
+  assert.match(skill, /`cr wait <N>`[\s\S]{0,120}`run_in_background: true`\s+and `timeout: 4800000`/);
+  assert.doesNotMatch(skill, /every\s+60s|10 minutes|commit status on the head/);
+});
+
+// A repo and a stand-in `gh` that logs its arguments and answers with `body`, or fails with `error`.
+function ghRepo(name, { body, error, files = {} }) {
+  const root = dir(name);
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  }
+  const bin = dir(`${name}-bin`, { git: false });
+  writeFileSync(path.join(bin, "answer"), error ?? JSON.stringify(body));
+  writeFileSync(path.join(bin, "gh"), `#!/bin/sh\nprintf '%s\\n' "$@" >> "${bin}/args"\ncat "${bin}/answer" ${error ? ">&2; exit 1" : ""}\n`, { mode: 0o755 });
+  const cr = (...args) => spawnSync(process.execPath, [SCRIPT, "cr", ...args], { cwd: root, env: { ...env(undefined), PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: "utf8" });
+  return { root, cr, args: () => readFileSync(path.join(bin, "args"), "utf8") };
+}
+
+test("cr state prints where the review and its rounds stand, and cr wait one line when it ends", () => {
+  if (process.platform === "win32") return; // the stand-in gh is a shell script; CI counts a skipped test as a failure
+  const head = "abc1234def5678abc1234def5678abc1234def56";
+  const at = "2026-12-01T10:00:00Z";
+  const run = (status, conclusion, words) => ({ status, conclusion, title: "Finished", summary: `Result: Success - ${words}`, startedAt: at, completedAt: conclusion && at });
+  const answer = (checkRun) => ({
+    data: { repository: { pullRequest: {
+      number: 12, state: "OPEN", isDraft: false, headRefName: "fix/retry-backoff", headRefOid: head,
+      commits: { nodes: [{ commit: { oid: head, status: null, checkSuites: { nodes: [{ app: { slug: "coderabbitai" }, checkRuns: { nodes: [checkRun] } }] } } }] },
+      reviews: { nodes: [["6100000001", 4], ["6100000002", 2]].map(([fullDatabaseId, n]) => ({ fullDatabaseId, submittedAt: at, body: `**Actionable comments posted: ${n}**`, commit: { oid: head } })) },
+      comments: { nodes: [] },
+    } } },
+  });
+  const round1 = { "references/CR reviews/pr12-retry-backoff-round1.md": "Source: CodeRabbit GitHub App review `6100000001`\n" };
+  const done = ghRepo("cr-done", { body: answer(run("COMPLETED", "SUCCESS", "Review completed")), files: round1 });
+  const state = done.cr("state", "#12");
+  assert.equal(state.stderr, "");
+  assert.equal(state.stdout, `PR #12 (fix/retry-backoff), head ${head}: reviewed (Review completed).
+Rounds triaged: 1, the newest references/CR reviews/pr12-retry-backoff-round1.md. Baseline review: 6100000001.
+Reviews since the baseline: 6100000002 on abc1234, ${at}, 2 actionable.
+A new round's findings file: references/CR reviews/pr12-retry-backoff-round2.md
+`);
+  assert.match(done.args(), /^api\ngraphql\n-f\nquery=query[\s\S]*\nowner=\{owner\}\n-F\nrepo=\{repo\}\n-F\npr=12\n$/, "a query of the checkout's own repo");
+  assert.ok(done.args().includes('author: "coderabbitai[bot]"'), "GitHub's filter finds no review without [bot]");
+  const json = JSON.parse(done.cr("state", "12", "--json").stdout);
+  assert.deepEqual([json.state, json.head, json.round, json.since[0].actionable], ["reviewed", head, 1, 2]);
+
+  const wait = done.cr("wait", "12");
+  assert.deepEqual([wait.status, wait.stdout], [0, `PR #12, head ${head}: reviewed (Review completed).\n`]);
+  const capped = ghRepo("cr-running", { body: answer(run("IN_PROGRESS", null, "Review in progress")) }).cr("wait", "12", "--max-minutes", "0");
+  assert.equal(capped.status, 0);
+  assert.match(capped.stdout, /: pending \(.*\): not done at this wait's 0-minute cap, so report it and stop\.\n$/);
+});
+
+test("cr says why it can't read a pull request, and refuses a missing number or a cap that isn't one", () => {
+  if (process.platform === "win32") return; // the stand-in gh is a shell script; CI counts a skipped test as a failure
+  const gone = ghRepo("cr-gone", { error: "gh: Could not resolve to a PullRequest with the number of 99.\n" });
+  for (const action of ["state", "wait"]) {
+    const run = gone.cr(action, "99");
+    assert.deepEqual([run.status, run.stderr], [1, "Odyssey: PR #99 can't be read: gh: Could not resolve to a PullRequest with the number of 99.\n"]);
+  }
+  for (const args of [["wait"], ["state", "main"], ["wait", "12", "--max-minutes", "soon"], ["poll", "12"]]) {
+    const run = gone.cr(...args);
+    assert.equal(run.status, 1, args.join(" "));
+    assert.match(run.stderr, /^Usage: /, args.join(" "));
+  }
+});
+
 test("every skill built from Matt Pocock's names its source and has its table in CREDITS.md", () => {
   const credits = readFileSync(path.join(PLUGIN, "CREDITS.md"), "utf8");
   const built = readdirSync(path.join(PLUGIN, "skills")).filter((name) =>
@@ -1304,6 +1373,17 @@ test("wrap-up reads what it writes from in one call, writes memory, the handoff 
   assert.match(skillText("index-it"), /test -f "<store>\/MEMORY\.md" && mkdir -p "<store>\/\.\.\/memory-backups" && cp -R "<store>\/\." "<store>\/\.\.\/memory-backups\/\$\(date \+%Y%m%d-%H%M%S\)"/);
   assert.match(skillText("index-it"), /It deletes no whole file:\s+retirements stay proposals/);
   assert.doesNotMatch(skill, /`\.\..handoff.SKILL\.md`|CronList/);
+  // The handoff goes to the repo the launcher opened, and refused calls wait in it.
+  assert.match(skill, /`\$\{ODYSSEY_ROOT:-\.\}.directives.handoff.current\.md`/);
+  assert.match(skill, /\*\*Refused while you were away\*\*/);
+  assert.match(skill, /has no approval surface/);
+  assert.match(skill, /never one a hook blocked/);
+  const write = readFileSync(path.join(PLUGIN, "skills", "handoff", "references", "write.md"), "utf8");
+  assert.match(write, /`\$\{ODYSSEY_ROOT:-\.\}.directives.handoff.current\.md`/);
+  const setup = skillText("setup");
+  assert.match(setup, /`launcher install <name> --deny`/);
+  assert.match(setup, /2\.1\.319/);
+  assert.match(setup, /`launcher refresh`/);
   assert.match(wait, /If this session scheduled jobs, `CronList`, then `CronDelete` each one/);
   assert.match(wait, /Let it finish\. Run wrap-up's steps 2 to 5 while it works; the Stop hook holds a launched\s+session's relaunch/);
   assert.match(wait, /must not be cut off: let it finish and start nothing new\.\s+Fold its result into memory and the handoff when it ends\./);

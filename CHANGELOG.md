@@ -5,6 +5,78 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.1.0] - 2026-12-08
+
+Helper agents checkpoint at the wrap-up mark, the review loop waits for CodeRabbit by script, and
+a launched session can be set to refuse a permission prompt and go on instead of waiting.
+
+Hooks changed: `bash-guard` (the push hint; the commit gate also checks the folder a `cd` moved
+to, and sees a commit behind a shell keyword), `session-start` (the stale-copy line names the
+launcher's script only when a launcher is installed; a line when a timer waits), `agent-mark`
+(new: after every tool call, one more Node start, about 25 ms on the Mac we timed; it reads a
+helper agent's transcript, acts only in one, and marks each note it sends with an empty file in
+the system's temp folder), `pre-compact` (new: at each compaction, prints what the summary must
+keep; reads nothing).
+
+### Added
+
+- `scripts/odyssey.mjs cr state <pr>` prints where CodeRabbit's review of a pull request stands, the
+  rounds triaged, the reviews since the last one, and the next findings file's name.
+- `bash-guard`'s push hint: on a `git push` from a branch cr-triage has triaged, one line tells
+  Claude which command waits for the next review, for a pull request you asked to automate. It
+  reads local files only, and agents don't get it.
+- **The launcher's deny mode,** a choice at setup, off by default (Claude Code 2.1.319 or newer):
+  each session starts with Claude Code's `denyInsteadOfPrompting` setting, so a call that would
+  wait on a permission prompt is refused and the session goes on, and wrap-up lists each refused
+  call in the next session's handoff, to approve and rerun. `launcher install <name> --deny`; a
+  reinstall keeps the launcher's choice.
+- `launcher refresh` replaces the script every launcher runs, from any repo; setup runs it after a
+  kit update.
+- **Helper agents checkpoint at the wrap-up mark.** An agent the Agent tool started that passes the
+  mark (300k tokens, taken on a 1M-token window) is told, by the new `agent-mark` hook, to commit
+  locally, write a handoff file in `directives/handoff/agents/`, stop and reply
+  `CHECKPOINT <path>`, and again every 100k tokens past it. `/oncewright:cr-triage` starts a
+  fresh fixer from that file, and wrap-up names it in the next session's handoff. Nothing is added
+  to an agent's context before the mark.
+- A session started without the launcher is told when timers wait in
+  `directives/handoff/timers.md`, one line for Claude and one for you, so `/oncewright:handoff` can
+  arm them; before, only the launcher noticed them.
+- **What a compaction keeps.** The new `pre-compact` hook asks each compaction's summary to keep
+  the plan and its current step, the files, the branch and what is committed, the decisions and
+  their reasons, open questions, the checks run and the next step. It helps most where no
+  launcher wraps up first. Whether summaries keep more with it is not measured.
+- A `/goal` still active when the handoff is written becomes the next session's first task, word
+  for word, with a line saying the goal itself didn't carry over: Claude Code starts the next
+  session with no goal set, and `/goal <condition>` there turns it back on.
+
+### Changed
+
+- `/oncewright:cr-triage` waits for CodeRabbit with a script instead of looking again itself every
+  minute: `scripts/odyssey.mjs cr wait` runs in the background for up to 75 minutes, takes no model
+  turns while it waits, and ends with one line. Before, triage gave up after about 10 minutes. A
+  review limit is sat out until the time CodeRabbit names.
+- A launched session that moved into a git worktree writes its handoff to the repo the launcher
+  opened (each session gets it as `ODYSSEY_ROOT`); before, it went into the worktree, where the
+  launcher never read it.
+- The stale-copy line at session start names the launcher's script only when a launcher is
+  installed; before, it named it on every machine with an old copy, launcher or not, and setup
+  could refresh it only from a repo with a launcher.
+
+### Removed
+
+- `.github/workflows/claude-security.yml`, the Claude Security scan a pull request to this repo got
+  when a maintainer added the `security-scan` label. Pull requests are still scanned before a merge,
+  now on the maintainer's machine.
+
+### Fixed
+
+- The commit gate checks the folder a `cd`, `pushd` or `Set-Location` earlier in the same
+  command moved to, as well as the one the command started in. Before, when
+  `cd <worktree> && git commit` was run from the main checkout, the gate ran on the main
+  checkout's files only, so the worktree's commit went through unchecked.
+- The commit gate sees a commit behind a shell keyword, such as `if …; then git commit …; fi`,
+  `{ git commit …; }` or PowerShell's `if ($?) { git commit … }`. Before, it was not checked.
+
 ## [2.0.3] - 2026-12-07
 
 The memory skills keep only current state, and the review loop takes its scope from the pull
