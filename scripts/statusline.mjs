@@ -30,6 +30,18 @@ export const markOf = (env = process.env, size) => {
   return size > 0 ? Math.min(set, Math.floor((CEILING / size) * 100)) : set;
 };
 
+// The context as a percent of the full window, which the mark is: the last request's input (uncached,
+// cache writes, cache reads), else total_input_tokens, which is the same figure, over the window. Since
+// Claude Code 2.1.336 used_percentage counts against the auto-compact window, as /context does, which
+// can be far smaller (near 400k on a 1M window), so it serves only when neither is sent.
+export const ctxOf = (data) => {
+  const w = data?.context_window;
+  const u = w?.current_usage;
+  const tokens = u ? (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) : w?.total_input_tokens;
+  // Rounded down, as a whole percent like used_percentage, so the bar never reads 30% before the mark is.
+  return w?.context_window_size > 0 && typeof tokens === "number" ? Math.floor((tokens * 100) / w.context_window_size) : w?.used_percentage;
+};
+
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const CYAN = hex("#0bc5fd"); // the infinity logo's main color
 const GOLD = hex("#f4b860");
@@ -147,7 +159,7 @@ const FOOTER = 4;
 
 export function render(data, prev = "", env = process.env, now = Date.now()) {
   const mark = markOf(env, data?.context_window?.context_window_size);
-  const ctx = data?.context_window?.used_percentage ?? 0;
+  const ctx = ctxOf(data) ?? 0;
   const columns = Number(env.COLUMNS);
   const fits = (row) => !(columns > 0) || width(row) <= columns - FOOTER;
   const fitted = (rows) => rows.find(fits) ?? rows.at(-1); // the fullest form that fits, else the barest
@@ -225,7 +237,7 @@ export function shellFor(env = process.env, platform = process.platform) {
 // In a session the launcher started, leave the context percent and the window's size where its
 // Stop hook reads them (scripts/launch.mjs, hooks/wrap-up-stop.mjs).
 export function tap(data, env = process.env) {
-  const pct = data?.context_window?.used_percentage;
+  const pct = ctxOf(data);
   const size = data?.context_window?.context_window_size;
   if (!env.ODYSSEY_LAUNCH || !data?.session_id || typeof pct !== "number") return;
   try {

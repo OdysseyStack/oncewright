@@ -5,7 +5,7 @@
 //   background_tasks lists work the relaunch would kill, the flag stays, marked held, and the
 //   user is told what holds it. A flag older than 15 minutes that no stop held is from a wrap-up
 //   cut off before its turn ended (Esc, an API error): it is dropped.
-// - Past the wrap-up mark (the status bar writes "<session id> <percent> <window size>" to
+// - Past the wrap-up mark (the status bar writes "<session id> <percent of the full window> <window size>" to
 //   <base>.ctx; the bar redraws only after the stop, so the transcript's last request counts too):
 //   block the stop, telling Claude to run wrap-up. Never twice in a row: a stop a Stop hook
 //   already blocked passes, so it can't loop.
@@ -23,8 +23,8 @@ const HOLDS = new Set(["subagent", "workflow", "teammate", "shell"]);
 const holds = (task) => HOLDS.has(task?.type) || (task?.type === "monitor" && !task.server);
 const TAIL = 256 * 1024; // transcripts grow large, and the last request is near the end
 
-// The tokens the transcript's last request sent, counted as Claude Code counts used_percentage
-// (input, cache writes and cache reads), or 0 when the tail holds none since the last compaction.
+// The tokens the transcript's last request sent, counted as the bar counts the context (input,
+// cache writes and cache reads: statusline.mjs's ctxOf), or 0 when the tail holds none since the last compaction.
 // A helper agent's own transcript (agent-mark.mjs) holds only sidechain entries.
 export function lastContext(file, sidechain = false) {
   let text;

@@ -5,6 +5,26 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.2.1] - 2026-12-14
+
+The wrap-up mark is measured against the whole context window again, so on a 1M-token model with
+a 400k auto-compact window it comes at 300k tokens, not about 120k.
+
+Hooks changed: `wrap-up-stop` (comments only; the percent the bar leaves it is now of the whole
+window).
+
+### Fixed
+
+- The wrap-up mark could come far too early on a 1M-token model. Since Claude Code 2.1.336 the
+  status line's `used_percentage` counts against the auto-compact window, which can be smaller
+  than the whole window: Claude Code 2.1.334 began rolling out one near 400k tokens on most
+  1M-token models, and `/autocompact` sets your own.
+  The mark is a percent of the whole window, so with a 400k auto-compact window wrap-up came at
+  about 120k tokens instead of 300k. The status bar now counts the last request's input tokens
+  against the whole window, and writes that percent for the Stop hook. It falls back to
+  `used_percentage` only when Claude Code sends no token counts. The bar runs from a copy in `~/.claude`: as for any
+  update, the next session says the copy differs, and `/oncewright:setup` refreshes it.
+
 ## [2.2.0] - 2026-12-14
 
 In an automated review loop your session keeps only the wait and the agents' reports, and a

@@ -83,7 +83,7 @@ test("the Stop hook counts the transcript's last request against the window the 
   const transcript = path.join(dir, "s1.jsonl");
   const on = { ODYSSEY_LAUNCH: base, ODYSSEY_WRAPUP_PCT: "" };
   const stop = { session_id: "s1", transcript_path: transcript };
-  // Input, cache writes and cache reads, as Claude Code counts used_percentage; output never.
+  // Input, cache writes and cache reads, as the bar counts the context; output never.
   const reply = (input) => JSON.stringify({ type: "assistant", message: { usage: { input_tokens: input, cache_creation_input_tokens: 1000, cache_read_input_tokens: 2000, output_tokens: 90000 } } });
   const lines = (...rows) => writeFileSync(transcript, `${rows.join("\n")}\n`);
   // The live case: the bar still said 9% at the stop, and the turn's last request held 84,559 tokens.
@@ -109,6 +109,24 @@ test("the Stop hook's mark never passes 300k tokens of the window the bar left, 
   assert.match(stopHook({ session_id: "s1" }, on)?.reason ?? "", /31%, past the 30% wrap-up mark/);
   writeFileSync(`${base}.ctx`, "s1 31\n");
   assert.equal(stopHook({ session_id: "s1" }, on), null, "no window size: the percent alone");
+});
+
+test("the bar and the Stop hook measure context against the full window, not the smaller auto-compact window used_percentage counts against since Claude Code 2.1.336", () => {
+  const base = path.join(fresh("flags"), "repo");
+  const on = { ODYSSEY_LAUNCH: base, ODYSSEY_WRAPUP_PCT: "" };
+  // As real claude 2.1.346 sent it with CLAUDE_CODE_AUTO_COMPACT_WINDOW=400k: 100,010 tokens of a 1M window, said as 25%.
+  const window = (tokens) => ({ context_window_size: 1000000, total_input_tokens: tokens, used_percentage: Math.round(tokens / 4000), current_usage: { input_tokens: 10, output_tokens: 600, cache_creation_input_tokens: 50000, cache_read_input_tokens: tokens - 50010 } });
+  tap({ session_id: "s1", context_window: window(100010) }, on);
+  assert.equal(readFileSync(`${base}.ctx`, "utf8"), "s1 10 1000000\n");
+  assert.equal(stopHook({ session_id: "s1" }, on), null, "100k tokens is 10% of 1M, under the 30% mark");
+  tap({ session_id: "s1", context_window: window(299990) }, on);
+  assert.equal(stopHook({ session_id: "s1" }, on), null, "under 300k tokens");
+  tap({ session_id: "s1", context_window: window(300010) }, on);
+  assert.match(stopHook({ session_id: "s1" }, on)?.reason ?? "", /Context is at 30%, past the 30% wrap-up mark/, "at 300k tokens");
+  tap({ session_id: "s1", context_window: { context_window_size: 1000000, total_input_tokens: 100010, used_percentage: 25 } }, on);
+  assert.equal(readFileSync(`${base}.ctx`, "utf8"), "s1 10 1000000\n", "no current_usage: total_input_tokens, the last request's input too");
+  tap({ session_id: "s1", context_window: { context_window_size: 1000000, used_percentage: 25 } }, on);
+  assert.equal(readFileSync(`${base}.ctx`, "utf8"), "s1 25 1000000\n", "neither: used_percentage");
 });
 
 test("the Stop hook holds the relaunch while a background agent, workflow, teammate or shell task runs, and says so, but not for an MCP server's monitor", () => {

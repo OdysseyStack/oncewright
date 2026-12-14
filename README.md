@@ -930,7 +930,7 @@ and free ones in navy.
 |---|---|
 | `[ODYSSEY]` | The kit's badge. |
 | `♾` | The Odyssey logo, an emoji drawn by your terminal's emoji font. |
-| `ctx` | How full Claude's context window is, as Claude Code reports it. Claude Code counts input tokens only, so a reply counts once the next request sends it back. Before the first reply it reads 0%. The `│` is the wrap-up mark. |
+| `ctx` | How full Claude's context window is: the input tokens of Claude Code's last request, as a percent of the model's whole window. Claude Code counts input tokens only, so a reply counts once the next request sends it back. Before the first reply it reads 0%. The `│` is the wrap-up mark. `/context` counts against the auto-compact window instead, which can be smaller than the whole window (since 2.1.334 Claude Code is rolling out one near 400k tokens on most 1M-token models, and `/autocompact` sets your own), so its percent can be higher than the bar's. |
 | `Opus 5.5 · max` | The model and the effort level, as Claude Code reports them. |
 | the cost | An estimate of what the session has cost so far, and who pays: see [The cost](#the-cost). |
 | `handoff waiting` | Shown in gold while the repo's handoff file holds a message for the next session, which `/oncewright:handoff` reads. |

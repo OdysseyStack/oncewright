@@ -94,6 +94,15 @@ test("the wrap-up mark never passes 300k tokens: 30% on a 1M-token window, 35% o
   assert.ok(!at(26, 1000000, { ODYSSEY_WRAPUP_PCT: "27" }).includes("wrap up"), "a lower one still moves it");
 });
 
+test("the bar shows context as a percent of the full window, not of the auto-compact window used_percentage counts against since Claude Code 2.1.336", () => {
+  const root = path.join(scratch, "repo-full-window");
+  mkdirSync(path.join(root, "directives", "handoff"), { recursive: true });
+  const at = (tokens) => strip(render({ workspace: { project_dir: root }, context_window: { context_window_size: 1000000, used_percentage: 25, current_usage: { input_tokens: 10, cache_creation_input_tokens: 50000, cache_read_input_tokens: tokens - 50010, output_tokens: 600 } } }, "", NOENV));
+  assert.equal(at(100010), `[ODYSSEY]  ${INF}  ctx ${"█".repeat(2)}${"█".repeat(4)}│${"█".repeat(14)} 10%`, "100k of 1M is 10%, though used_percentage says 25");
+  assert.ok(!at(299990).includes("wrap up"), "under 300k tokens");
+  assert.ok(at(300010).endsWith("30% · wrap up: /oncewright:wrap-up"), "at 300k tokens");
+});
+
 test("the cost says plan or API, and is an estimate either way; a narrow terminal gets the short form", () => {
   const plan = { cost: { total_cost_usd: 1.837 }, rate_limits: { five_hour: { used_percentage: 3 } } };
   assert.equal(costLabel(plan, {}), "plan ≈ $1.84 at API rates");
