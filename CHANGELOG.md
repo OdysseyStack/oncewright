@@ -5,6 +5,37 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.2.0] - 2026-12-14
+
+In an automated review loop your session keeps only the wait and the agents' reports, and a
+background agent triages each round; triage asks CodeRabbit to review a commit it skipped; and three small fixes.
+
+Hooks changed: `bash-guard` (the push hint's wording), `node-check` (which line it reads as
+Node's version).
+
+### Changed
+
+- An automated `/oncewright:cr-triage` loop hands each round's triage to a background agent, as it
+  already did the fixes. Your session keeps only the wait, a script that takes no model turns, so
+  it stays free between rounds. `bash-guard`'s push hint says so.
+- `/oncewright:cr-triage` asks CodeRabbit for one review when it skipped the latest commit, then
+  waits again, as it already did for a failed review or a met limit. CodeRabbit reviews pull
+  requests into a branch other than the default only when asked. Before, triage reported the
+  skip and stopped, as it still does when CodeRabbit skipped the files themselves (path filters
+  left none, or there were too many).
+
+### Fixed
+
+- `node-check` reads only a line that is a whole version, such as `v22.1.0` or a prerelease
+  `v24.0.0-nightly…`, so a later line that starts like one (`v8 flags…`) is no longer taken for
+  Node's version.
+- When a change to the trusted commands was saved and only removing its lock file failed,
+  `scripts/odyssey.mjs` said the change was not made. It now says the change was saved and names
+  the lock file to delete; a change that failed and left its lock behind names the lock too.
+- The README says the secrets guard also blocks when its hook exits with an error, for example
+  after the plugin's folder is deleted while a session runs; it named only a guard that can't
+  start or times out.
+
 ## [2.1.0] - 2026-12-08
 
 Helper agents checkpoint at the wrap-up mark, the review loop waits for CodeRabbit by script, and

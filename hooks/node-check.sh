@@ -5,13 +5,18 @@
 # shortcut: on Windows it needs Git Bash, which Git for Windows brings; with only PowerShell it fails to start.
 out=$(node --version 2>/dev/null)
 v=
-# The last line that starts with v and a digit: a version manager's shim may print a warning first.
+cr=$(printf '\r')
+# The last line that is a whole version, vX.Y.Z with only digits and dots once a Windows line
+# ending and a prerelease or build suffix (v24.0.0-nightly…) are cut: a version manager's shim may
+# print a warning first, and a later line such as "v8 flags" is not one. So v holds nothing that
+# could break the JSON below.
 while IFS= read -r line; do
-  case $line in v[0-9]*) v=$line ;; esac
+  num=${line%"$cr"}
+  num=${num%%[-+]*}
+  case $num in v[0-9]*.[0-9]*.[0-9]*) case ${num#v} in *[!0-9.]*) ;; *) v=$num ;; esac ;; esac
 done <<EOF
 $out
 EOF
-v=${v%%[!v0-9.]*} # cut at the first other character (a CR, a quote), so it can't break the JSON below
 major=${v#v}
 major=${major%%.*}
 case $major in '' | *[!0-9]*) major=0 ;; esac

@@ -216,6 +216,38 @@ test("a lock another run holds is waited for and left alone, and the trust file 
   }
 });
 
+test("a change that landed is reported as saved when only its lock can't be removed", () => {
+  const lock = path.join(home, ".claude", "odyssey-trust.json.lock");
+  const root = dir("stuck", { config: { version: 1, hooks: { formatOnEdit: true } } });
+  const preload = path.join(scratch, "stuck-lock.mjs");
+  writeFileSync(
+    preload,
+    `import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+const rm = fs.rmSync;
+fs.rmSync = (file, options) => {
+  if (String(file).endsWith(".lock")) throw Object.assign(new Error("EIO: i/o error, unlink"), { code: "EIO" });
+  return rm(file, options);
+};
+syncBuiltinESMExports();
+`,
+  );
+  const stuck = odyssey(["trust", "approve"], { cwd: root, node: ["--import", pathToFileURL(preload).href] });
+  assert.equal(stuck.status, 1);
+  assert.match(stuck.stderr, /^Odyssey: the change was saved, but .*odyssey-trust\.json\.lock could not be removed \(EIO: i\/o error, unlink\)\. Delete that file, or the next trust update stops on it\.\n$/);
+  assert.ok(trustRecords().some((record) => record.repo === root), "the change landed");
+  rmSync(lock);
+  const file = path.join(home, ".claude", "odyssey-trust.json");
+  const kept = readFileSync(file, "utf8");
+  writeFileSync(file, "{");
+  const both = odyssey(["trust", "revoke"], { cwd: root, node: ["--import", pathToFileURL(preload).href] });
+  assert.equal(both.status, 1);
+  assert.match(both.stderr, /^Odyssey: the trust file was not changed, and .*odyssey-trust\.json\.lock could not be removed \(EIO: i\/o error, unlink\)\. Delete that file, then run this again\.\n$/, "a lock left after a change that failed is named too");
+  rmSync(lock);
+  writeFileSync(file, kept);
+  assert.equal(odyssey(["trust", "revoke"], { cwd: root }).status, 0);
+});
+
 test("a trust file that can't be read is never written over, and an entry that is no record is skipped", () => {
   const file = path.join(home, ".claude", "odyssey-trust.json");
   const root = dir("damaged", { config: { version: 1, hooks: { typecheckGate: { enabled: true, command: "npx tsc --noEmit" } } } });

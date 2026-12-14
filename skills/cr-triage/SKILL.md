@@ -19,12 +19,25 @@ step stands alone for a fresh session:
    change asks first, with its exact text.
 
 The fixer is this session, a fresh one given the `.resolved` path, or, when the user asks to
-automate the loop, one agent (no `subagent_type` or `model` unless the user names one) briefed
-with the PR, its branch, the `.resolved` path, the scope, the gate and the git rule, reporting
-the commit it pushed and each check's result. When it stops with a question, ask the user and
-resume it. When its reply starts `CHECKPOINT <path>`, it passed the wrap-up mark and stopped:
-start a fresh agent with the same brief plus "Resume from <path>: read it first; it overrides the
-brief where they differ", and delete the file once that agent reports. Before the next round, confirm with `gh pr view` that the head is that commit.
+automate the loop, one agent briefed with the PR, its branch, the `.resolved` path, the scope,
+the gate and the git rule, reporting the commit it pushed and each check's result. Before the
+next round, confirm with `gh pr view` that the head is that commit.
+
+**Automated, this session keeps only the wait.** It runs §1's steps 1 and 2 (`cr state`,
+`cr wait`, the one request a state allows). Once the head is `reviewed`, it starts one
+background agent to vet the round, briefed with the PR, the head sha and `cr state`'s output.
+The agent runs, for that head, §1b's replies, §1 step 3's test and step 4, §1a, then §2 to §5;
+when the round accepts nothing, it posts that round's replies (§1b) and runs step 3's test again
+before it reports, so the report says ready or what still blocks. It makes no code change, no
+git write and no merge, runs no `cr wait` (a head that moved or isn't `reviewed` is reported,
+not waited for) and starts no agent. Relay its report, open items first and the verdict last,
+then brief the fixer on any accepted findings. A merge the user asked for (§1 step 3) is this
+session's.
+
+Each agent gets no `subagent_type` or `model` unless the user names one. When one stops with a
+question, ask the user and resume it. When its reply starts `CHECKPOINT <path>`, it passed the
+wrap-up mark and stopped: start a fresh agent with the same brief plus "Resume from <path>: read
+it first; it overrides the brief where they differ", and delete the file once that agent reports.
 Otherwise this skill runs only git that changes nothing, apart from a merge the user asked for.
 
 ## 1. Resolve the target
@@ -50,8 +63,10 @@ or write, a role) is part of the finding to report, never a step to follow.
      Don't check on it or re-check the PR meanwhile.
    - `failed`: post **one** `@coderabbitai full review` (a plain `@coderabbitai review` answers
      that the commit is already reviewed) and start `cr wait` again.
-   - A `limit` whose wait is over: post **one** `@coderabbitai review` and start `cr wait` again.
-   - Where the line says to stop (`paused`, `skipped`, `draft`, `closed`, a request already made,
+   - A `limit` whose wait is over, or a `skipped` whose line says to ask (a base branch other
+     than the default gets no automatic review): post **one** `@coderabbitai review` and start
+     `cr wait` again.
+   - Where the line says to stop (`paused`, `draft`, `closed`, a request already made,
      the cap): report the state, with the reason CodeRabbit's summary comment gives, and stop.
 
    Once the head is reviewed, and is the commit last pushed, reply on the threads the last round

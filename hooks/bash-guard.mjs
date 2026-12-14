@@ -215,7 +215,7 @@ if (folders.push.length && process.exitCode !== 2 && !noticed && !payload.agent_
     const script = fileURLToPath(new URL("../scripts/odyssey.mjs", import.meta.url));
     const additionalContext =
       `PR #${pr} is under CodeRabbit triage. If the user asked to automate it, once this push lands start ` +
-      `\`node "${script}" cr wait ${pr}\` with run_in_background and timeout 4800000, and run the next round when it reports. ` +
+      `\`node "${script}" cr wait ${pr}\` with run_in_background and timeout 4800000; when it reports reviewed, start one background agent to triage that round, as /oncewright:cr-triage's automated loop says. ` +
       `Otherwise the next round is theirs to start, with /oncewright:cr-triage #${pr}.`;
     process.stdout.write(`${JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext } })}\n`);
   }

@@ -329,8 +329,11 @@ color, because a review that failed or met a limit can still show as passing.
 - **Your plan's review limit was met:** the script waits until the time CodeRabbit names, then
   triage asks for one review and waits again.
 - **The review failed:** triage asks for one full review and waits again.
-- **Anything else:** triage tells you and stops. Reviews are paused or skipped, the PR is a draft
-  or closed, a review it asked for didn't start or failed too, a limit lasts past the 75 minutes,
+- **The review was skipped** (CodeRabbit reviews a pull request into a branch other than the
+  default only when asked): triage asks for one review and waits again, unless CodeRabbit skipped the files
+  themselves (path filters left none, or there were too many), which asking can't change.
+- **Anything else:** triage tells you and stops. Reviews are paused, the PR is a draft
+  or closed, a review it asked for didn't start, failed or was skipped too, a limit lasts past the 75 minutes,
   or CodeRabbit reported nothing in 10 minutes (check that its GitHub app covers the repo).
 
 The wait ends with the session: to pick the PR up later, run `/oncewright:cr-triage #N` again.
@@ -439,29 +442,30 @@ start triage:
 
 > automate #N until it's ready to merge
 
-`/oncewright:cr-triage` then chains the steps itself, round after round: it triages, hands the
-`.resolved` file to one fixer agent, which makes the accepted fixes, runs the gate and
-pushes, then waits for CodeRabbit's next review and repeats. You don't write handoff messages or paste file paths.
+`/oncewright:cr-triage` then chains the steps itself, round after round: your session waits for
+CodeRabbit's review, one agent triages it, and one fixer agent makes the accepted fixes from the
+`.resolved` file, runs the gate and pushes; then the wait starts again. You don't write handoff messages or paste file paths.
 It still stops for you when:
 
-- the fixer stops with a question,
+- an agent stops with a question,
 - the gate won't go green,
 - the git state is unexpected, or CodeRabbit's review won't come by waiting (**The wait**, above),
 - or the PR is ready to merge — merging is yours, unless you asked triage, in that session, to
   merge that PR once it's ready.
 
-The fixes run in an agent with a fresh context, and the triage session keeps only its report,
-so a long automated run stays light. An agent can't ask you anything: when the fixer stops with
-a question, the triage session asks you for it. The fixer runs under your session's permission
-mode, and a permission prompt from it comes to your session.
+Triage and the fixes each run in an agent with a fresh context, and your session keeps only
+their reports and the wait, a script that takes no model turns, so a long automated run stays
+light and your session stays free. An agent can't ask you anything: when one stops with a
+question, your session asks you for it. The agents run under your session's permission mode,
+and a permission prompt from one comes to your session.
 
 **Which model runs each step.** Every step runs on the model and effort of the session it runs
-in, and the kit sets neither: in an automated chain, the fixer agent runs on the model and
-effort of the session that starts it, so a chain stays on the model you chose unless you name
-another. Open each session on the model you prefer. To run the fixer on another model,
+in, and the kit sets neither: in an automated chain, the triage and fixer agents run on the
+model and effort of the session that starts them, so a chain stays on the model you chose unless
+you name another. Open each session on the model you prefer. To run the agents on another model,
 name the model when you ask for the run, and Claude passes it when it starts the agent; setting
-`CLAUDE_CODE_SUBAGENT_MODEL` instead picks one model for every agent that names none. The fixer
-takes its session's effort, so set it with `/effort` before the run.
+`CLAUDE_CODE_SUBAGENT_MODEL` instead picks one model for every agent that names none. The agents
+take their session's effort, so set it with `/effort` before the run.
 
 ## Wrap-up and the launcher (recommended)
 
@@ -1127,8 +1131,8 @@ fires.
 **Fail closed, fail open.** Claude Code lets a call through when a hook crashes, can't start (no
 `node` on the PATH) or times out; `node-check` tells you at each session start when `node` is
 missing or older than 22. The secrets guard is the exception: its entries in `hooks.json` carry
-`"onFailure": "block"`, so from Claude Code 2.1.295 a guard that can't start or times out blocks
-the call, and it catches every error of its own and blocks, so an unreadable payload or an
+`"onFailure": "block"`, so from Claude Code 2.1.295 a guard that can't start, times out or exits
+with an error (say, the plugin's folder was deleted while the session ran) blocks the call, and it catches every error of its own and blocks, so an unreadable payload or an
 unresolvable path is a block, not a pass. The others fail open: on an
 error of their own they let the call through without a message. An invalid config, or a start
 folder that can't be read, is announced once per session; the opt-in hooks are then off and the
@@ -1476,9 +1480,9 @@ Where one of them took a line from someone else's work, the sections after this 
   reject verdict, recorded in the `.resolved` file and answered on its thread; each learning
   CodeRabbit saved under a rejection or a deferral is named, with where to edit it; open items
   come first and the verdict last.
-- The automated chain: triage hands the `.resolved` file to one fixer agent, which makes the
-  accepted fixes, runs the gate and pushes; triage waits for CodeRabbit's next review and goes
-  again, round after round, until the PR is ready to merge or something needs you.
+- The automated chain: the session waits for CodeRabbit's review by script, one agent triages
+  each round and one fixer agent makes the accepted fixes, runs the gate and pushes, round after
+  round, until the PR is ready to merge or something needs you.
 - The standing approval for commits and pushes on an open PR, and the CodeRabbit settings the
   kit recommends.
 

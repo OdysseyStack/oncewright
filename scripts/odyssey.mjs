@@ -781,6 +781,8 @@ if (command === "config") {
     try {
       updateTrust((records) => change(records.filter((record) => record.repo !== key)));
     } catch (err) {
+      if (err.lock && err.saved) fail(`Odyssey: the change was saved, but ${err.lock} could not be removed (${err.message}). Delete that file, or the next trust update stops on it.`);
+      if (err.lock) fail(`Odyssey: the trust file was not changed, and ${err.lock} could not be removed (${err.message}). Delete that file, then run this again.`);
       fail(`Odyssey: the trust file was not changed. ${err.message} Then run this again.`);
     }
   };

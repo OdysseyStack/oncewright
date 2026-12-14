@@ -154,7 +154,7 @@ test("the Node check says nothing with Node 22 or later, and tells the user what
     return dir;
   };
   const run = (PATH) => spawnSync("/bin/sh", [path.join(HOOKS, "node-check.sh")], { env: { PATH }, encoding: "utf8" });
-  for (const PATH of [process.env.PATH, bin("v22.0.0"), bin("v24.11.1"), bin("Warning: x\nv22.1.0"), bin("v22.1.0\r\n")]) {
+  for (const PATH of [process.env.PATH, bin("v22.0.0"), bin("v24.11.1"), bin("Warning: x\nv22.1.0"), bin("v22.1.0\r\n"), bin("v24.0.0-nightly20250101abc"), bin("v22.3.0-rc.1")]) {
     const ok = run(PATH);
     assert.equal(ok.status, 0);
     assert.equal(ok.stdout, "", "no output, so nothing reaches the context");
@@ -168,6 +168,9 @@ test("the Node check says nothing with Node 22 or later, and tells the user what
   assert.match(noticeOf(run(bin("v9.11.2"))), /found Node\.js v9\.11\.2, /, "compared as a number, not as text");
   assert.match(noticeOf(run(bin("v20.11.1\r"))), /found Node\.js v20\.11\.1, /, "a Windows line ending still gives valid JSON");
   assert.match(noticeOf(run(bin("Warning: x\nv20.11.1"))), /found Node\.js v20\.11\.1, /, "the version line, not a warning a shim prints first");
+  assert.match(noticeOf(run(bin("v20.11.1\nv8 flags: x"))), /found Node\.js v20\.11\.1, /, "nor a later line that only starts like one");
+  assert.match(noticeOf(run(bin("v20.11.1\nv8-options"))), /found Node\.js v20\.11\.1, /, "with a dash in it too");
+  assert.equal(run(bin("v22.1.0\nv8 flags: x")).stdout, "", "so Node 22 stays silent");
   for (const output of ["Warning: x", "", "v", "\"quoted\" v22"]) assert.match(noticeOf(run(bin(output))), /and found no node command, /, JSON.stringify(output));
 });
 
@@ -810,7 +813,7 @@ test("a push to a branch under triage names the wait for its review, to the sess
     const run = bash(dir, command);
     assert.equal(run.status, 0, command);
     const hint = context(run);
-    assert.match(hint, /^PR #12 is under CodeRabbit triage\. If the user asked to automate it, .*odyssey\.mjs" cr wait 12` with run_in_background and timeout 4800000/, command);
+    assert.match(hint, /^PR #12 is under CodeRabbit triage\. If the user asked to automate it, .*odyssey\.mjs" cr wait 12` with run_in_background and timeout 4800000; when it reports reviewed, start one background agent to triage/, command);
     assert.match(hint, /Otherwise .*\/oncewright:cr-triage #12/, "a round the user didn't ask for is theirs to start");
   }
   const quiet = [
