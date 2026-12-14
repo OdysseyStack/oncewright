@@ -20,7 +20,12 @@ const FRESH_MS = 15 * 60 * 1000;
 const HOLDS = new Set(["subagent", "workflow", "teammate", "shell"]);
 // Since Claude Code 2.1.329 a Monitor's script is listed as `monitor`, not `shell`. A `monitor`
 // with a `server` is an MCP server's, which runs as long as the server does, so it never holds.
-const holds = (task) => HOLDS.has(task?.type) || (task?.type === "monitor" && !task.server);
+// Claude Code's own watch on an artifact the session published stays listed for hours and does no work. Its
+// description is what was seen of it, so that is what is matched; were it reworded, the relaunch would wait
+// again, and cut nothing off.
+const ARTIFACT_WATCH = /^live updates for artifact https?:/;
+const holds = (task) =>
+  (HOLDS.has(task?.type) || (task?.type === "monitor" && !task.server)) && !ARTIFACT_WATCH.test(task.description ?? "");
 const TAIL = 256 * 1024; // transcripts grow large, and the last request is near the end
 
 // The tokens the transcript's last request sent, counted as the bar counts the context (input,

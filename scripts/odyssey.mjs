@@ -1063,7 +1063,7 @@ if (command === "config") {
       const pr = readPull(root, number);
       const seen = decide(pr);
       const facts = roundFacts(root, pr);
-      const since = facts.since.map((r) => `${r.id} on ${r.commit?.slice(0, 7) ?? "a commit now gone"}, ${r.submittedAt}, ${r.actionable} actionable`);
+      const since = facts.since.map((r) => `${r.id} on ${r.commit?.slice(0, 7) ?? "a commit now gone"}, ${r.submittedAt}, ${r.actionable === null ? "no actionable count found: read its body" : `${r.actionable} actionable`}`);
       const out = [
         `PR #${number} (${pr.headRefName}), head ${seen.head}: ${say(seen)}.`,
         `Rounds triaged: ${facts.round}${facts.newest ? `, the newest ${facts.newest}` : ""}. Baseline review: ${facts.baseline ?? "none"}.`,

@@ -157,6 +157,21 @@ test("the Stop hook holds the relaunch while a Monitor's script runs, listed as 
   assert.ok(existsSync(`${base}.restart`), "the script ended: the relaunch goes");
 });
 
+test("the Stop hook doesn't hold the relaunch for Claude Code's own watch on an artifact, whatever type it is listed as, but still does for work beside it", () => {
+  const base = path.join(fresh("flags"), "repo");
+  const on = { ODYSSEY_LAUNCH: base, ODYSSEY_WRAPUP_PCT: "" };
+  const script = { id: "m1", type: "monitor", status: "running", description: "watch the deploy", command: "tail -f deploy.log" };
+  for (const type of ["monitor", "shell"]) {
+    const watch = { id: "w1", type, status: "running", description: "live updates for artifact https://claude.ai/artifact/AbCdEfGhIjKlMnOpQrStUv (auto-watched)" };
+    writeFileSync(`${base}.quit`, "");
+    const held = stopHook({ session_id: "s1", background_tasks: [watch, script] }, on);
+    assert.match(held?.systemMessage ?? "", /once 1 background task\(s\) finish: watch the deploy\./, `${type}: only the script is named`);
+    assert.equal(stopHook({ session_id: "s1", background_tasks: [watch] }, on), null, `${type}: the watch alone doesn't hold it`);
+    assert.ok(existsSync(`${base}.restart`) && !existsSync(`${base}.quit`), `${type}: the script ended: the relaunch goes`);
+    rmSync(`${base}.restart`);
+  }
+});
+
 test("the Stop hook drops a quit flag older than 15 minutes that no stop held, so an interrupted wrap-up can't end a later session", () => {
   const base = path.join(fresh("flags"), "repo");
   const on = { ODYSSEY_LAUNCH: base, ODYSSEY_WRAPUP_PCT: "" };

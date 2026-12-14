@@ -1086,6 +1086,7 @@ test("cr-triage waits by script, in the background past the wait's cap, and neve
   assert.match(skill, /odyssey\.mjs" cr state <N>/);
   assert.match(skill, /`cr wait <N>`[\s\S]{0,120}`run_in_background: true`\s+and `timeout: 4800000`/);
   assert.doesNotMatch(skill, /every\s+60s|10 minutes|commit status on the head/);
+  assert.match(skill, /`no actionable count found` is not 0/, "the words cr state prints");
 });
 
 // A repo and a stand-in `gh` that logs its arguments and answers with `body`, or fails with `error`.
@@ -1126,8 +1127,13 @@ A new round's findings file: references/CR reviews/pr12-retry-backoff-round2.md
 `);
   assert.match(done.args(), /^api\ngraphql\n-f\nquery=query[\s\S]*\nowner=\{owner\}\n-F\nrepo=\{repo\}\n-F\npr=12\n$/, "a query of the checkout's own repo");
   assert.ok(done.args().includes('author: "coderabbitai[bot]"'), "GitHub's filter finds no review without [bot]");
+  assert.match(done.args(), /reviews\(last: 100[^\n]*comments \{ totalCount \}/, "GitHub's own count of a review's inline comments is asked for");
   const json = JSON.parse(done.cr("state", "12", "--json").stdout);
   assert.deepEqual([json.state, json.head, json.round, json.since[0].actionable], ["reviewed", head, 1, 2]);
+
+  const bare = answer(run("COMPLETED", "SUCCESS", "Review completed"));
+  bare.data.repository.pullRequest.reviews.nodes[1].body = "## Actionable comments";
+  assert.ok(ghRepo("cr-bare", { body: bare, files: round1 }).cr("state", "12").stdout.includes(`6100000002 on abc1234, ${at}, no actionable count found: read its body.\n`));
 
   const wait = done.cr("wait", "12");
   assert.deepEqual([wait.status, wait.stdout], [0, `PR #12, head ${head}: reviewed (Review completed).\n`]);

@@ -5,6 +5,27 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.2.2] - 2026-12-14
+
+Two fixes: a session that published an artifact restarts after wrap-up, and CodeRabbit triage no
+longer reads a review with findings as having none.
+
+Hooks changed: `wrap-up-stop` (which background tasks hold the relaunch).
+
+### Fixed
+
+- A session that had published an artifact could sit for hours after `/oncewright:wrap-up` without
+  restarting. Claude Code watches a published artifact for updates and lists that watch as a
+  running background task, and the relaunch waited for it to end. The watch no longer holds the
+  relaunch; agents, workflows, teammates, shell tasks and Monitors still do.
+- `/oncewright:cr-triage` could take a CodeRabbit review with findings for one with none.
+  CodeRabbit changed how it writes the number of actionable comments at the start of December 2026
+  and now often leaves it out, and `cr state` printed 0 for every wording but the old one. It now
+  takes the highest of the number in any of CodeRabbit's wordings, the findings the review marks,
+  and GitHub's own count of its inline comments. When there is none of these it says
+  `no actionable count found`, and triage reads the review itself. A pull request that triage
+  called ready since 1 December is worth a second look at its CodeRabbit threads.
+
 ## [2.2.1] - 2026-12-14
 
 The wrap-up mark is measured against the whole context window again, so on a 1M-token model with
