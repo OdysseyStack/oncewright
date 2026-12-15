@@ -18,6 +18,7 @@
 // writes its handoff where this launcher reads it. In deny mode (the command sets ODYSSEY_DENY=1),
 // each session starts with --settings naming deny-settings.json beside the flags, which turns
 // deny-instead-of-prompting on: a path, so the Windows shim's quoting never meets braces and quotes.
+// Every session starts with --name, the repo's folder name.
 // Self-contained, since the copy in ~/.claude can't reach the kit's other files.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -89,7 +90,8 @@ export async function launch({
   const base = `${flagBase(root, home)}-${id}`;
   const clear = (ends) => ends.forEach((end) => rmSync(`${base}${end}`, { force: true }));
   mkdirSync(path.dirname(base), { recursive: true });
-  const flags = [];
+  // Every session is named for its repo, so /resume and the terminal title tell them apart.
+  const flags = ["--name", path.basename(root)];
   if (env.ODYSSEY_DENY === "1") {
     const file = path.join(path.dirname(base), "deny-settings.json");
     let had = "";

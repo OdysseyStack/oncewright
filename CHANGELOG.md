@@ -5,6 +5,15 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.2.3] - 2026-12-14
+
+Hooks changed: none.
+
+### Changed
+
+- The launcher names each session it starts after the repo's folder (Claude Code's `--name`), the
+  first and each one after a wrap-up, so `/resume` and the terminal's title tell your repos apart.
+
 ## [2.2.2] - 2026-12-14
 
 Two fixes: a session that published an artifact restarts after wrap-up, and CodeRabbit triage no

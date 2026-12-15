@@ -543,6 +543,8 @@ What it needs, and what it doesn't do:
   or they are refused and the chain stops at wrap-up.
 - **Worktrees.** A session that moved into a git worktree still writes its handoff to the repo the
   launcher opened, which every launched session gets as `ODYSSEY_ROOT`.
+- **Names.** Each session it starts is named after the repo's folder, so `/resume` and the
+  terminal's title tell your repos apart.
 - **Stopping.** Quit Claude Code without wrapping up (`/exit`, or Ctrl+C twice), and the
   launcher ends with it. After three sessions in a row that each wrapped up within 5 minutes of
   starting, likely each started past the mark, it stops and says why.

@@ -231,7 +231,7 @@ ${body}
 // hook, then waits to be ended; the next one exits with 3. It never runs past 5 seconds.
 const fakeClaude = () =>
   stubClaude(`const first = !existsSync(log);
-appendFileSync(log, process.argv[2] + "\\n");
+appendFileSync(log, process.argv.at(-1) + "\\n");
 if (!first) process.exit(3);
 wrapUp();
 setTimeout(() => process.exit(9), 5000);`);
@@ -295,11 +295,13 @@ test("the launcher refuses a flag anywhere on the line, not only first, and pass
   assert.ok(!existsSync(log), "claude never started");
   const quoted = run("use --force here");
   assert.equal(quoted.status, 0, quoted.stderr);
-  assert.equal(readFileSync(log, "utf8"), '["use --force here"]\n', "one prompt, flag and all");
+  const [flag, name, ...prompt] = JSON.parse(readFileSync(log, "utf8"));
+  assert.deepEqual([flag, prompt], ["--name", ["use --force here"]], "one prompt, flag and all");
+  assert.match(name, /^repo-\d+$/, "the session is named for its folder");
 });
 
 test("the first session opens with the handoff only when a message or a timer waits, and plain otherwise", async () => {
-  const { bin, log } = stubClaude(`appendFileSync(log, JSON.stringify(process.argv.slice(2)) + "\\n");`);
+  const { bin, log } = stubClaude(`appendFileSync(log, JSON.stringify(process.argv.slice(4)) + "\\n");`); // after --name <repo>
   const root = fresh("repo");
   const slot = path.join(root, "directives", "handoff");
   const opts = { root, claude: bin, home: fresh("home"), pollMs: 20, graceMs: 50 };
@@ -467,12 +469,13 @@ ${logged}
 if (!first) process.exit(3);
 wrapUp();
 setTimeout(() => process.exit(9), 5000);`);
-  const root = fresh("repo");
+  const root = fresh("my repo"); // a name Windows' quoting must keep whole
   const home = fresh("home");
   await launch({ root, prompt: "start here", claude: bin, home, env: { ...process.env, ODYSSEY_DENY: "1" }, pollMs: 20, graceMs: 50, log: () => {} });
   const file = path.join(home, ".claude", "odyssey-launch", "deny-settings.json");
   const runs = readFileSync(log, "utf8").trim().split(/\r?\n/).map((line) => JSON.parse(line));
-  assert.deepEqual(runs.map((r) => r.argv), [["--settings", file, "start here"], ["--settings", file, HANDOFF]], "the session after a wrap-up too");
+  const name = ["--name", path.basename(root)];
+  assert.deepEqual(runs.map((r) => r.argv), [[...name, "--settings", file, "start here"], [...name, "--settings", file, HANDOFF]], "the session after a wrap-up too, each named for its repo");
   assert.deepEqual(runs.map((r) => r.root), [root, root]);
   assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { permissions: { denyInsteadOfPrompting: true } });
 
@@ -480,7 +483,7 @@ setTimeout(() => process.exit(9), 5000);`);
   const env = { ...process.env };
   delete env.ODYSSEY_DENY;
   await launch({ root, prompt: "go", claude: plain.bin, home: fresh("home"), env, pollMs: 20, graceMs: 50, log: () => {} });
-  assert.deepEqual(JSON.parse(readFileSync(plain.log, "utf8")), { argv: ["go"], root }, "no deny mode: no flag, and the repo's top all the same");
+  assert.deepEqual(JSON.parse(readFileSync(plain.log, "utf8")), { argv: [...name, "go"], root }, "no deny mode: only the name, and the repo's top all the same");
 });
 
 test("wrap-up's handoff path follows ODYSSEY_ROOT, so a launched session that moved into a worktree writes where the launcher reads", async () => {
@@ -494,7 +497,7 @@ test("wrap-up's handoff path follows ODYSSEY_ROOT, so a launched session that mo
   const wrote = spawnSync("sh", ["-c", `printf 'carry on with the cart\\n' > ${slot}`], { cwd: tree, env: { ...process.env, ODYSSEY_ROOT: root }, encoding: "utf8" });
   assert.equal(wrote.status, 0, wrote.stderr);
   assert.ok(!existsSync(path.join(tree, "directives")), "nothing lands in the worktree");
-  const { bin, log } = stubClaude(`appendFileSync(log, process.argv[2] + "\\n");\nprocess.exit(0);`);
+  const { bin, log } = stubClaude(`appendFileSync(log, process.argv.at(-1) + "\\n");\nprocess.exit(0);`);
   await launch({ root, claude: bin, home: fresh("home"), pollMs: 20, graceMs: 50, log: () => {} });
   assert.equal(readFileSync(log, "utf8").trim(), HANDOFF, "the launcher finds the message");
 });
