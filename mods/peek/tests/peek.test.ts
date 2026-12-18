@@ -472,14 +472,14 @@ test('e puts "In <path>: " in the prompt and hands it the keys; Claude makes the
 // --- The masked .env editor ----------------------------------------------------------------------------
 
 const ENV = `# Peek test env
-API_KEY=sk-SECRET-123
-export DB_URL="postgres://u:p@h/db" # main db
+API_KEY=YOUR_API_KEY
+export DB_URL="postgres://localhost/db" # main db
 EMPTY=
 QUOTED='single # not a comment'
-# OLD_KEY=old-secret-999
+# OLD_KEY=YOUR_OLD_KEY
 LAST=plain value
 `
-const VALUES = ['sk-SECRET-123', 'postgres://u:p@h/db', 'single # not a comment', 'old-secret-999', 'plain value', 'sk-NEW-456', 'hello world']
+const VALUES = ['YOUR_API_KEY', 'postgres://localhost/db', 'single # not a comment', 'YOUR_OLD_KEY', 'plain value', 'YOUR_NEW_KEY', 'hello world']
 
 test('the env model: masked rows, and a round trip that keeps comments, order, spacing and quotes', () => {
   const doc = parseEnv(ENV)
@@ -487,17 +487,17 @@ test('the env model: masked rows, and a round trip that keeps comments, order, s
   expect(doc.lines.map(maskedRow)).toEqual([
     '# Peek test env', `API_KEY = ${MASK}`, `DB_URL = ${MASK}`, `EMPTY = ${MASK}`, `QUOTED = ${MASK}`, `# OLD_KEY= ${MASK}`, `LAST = ${MASK}`,
   ])
-  expect(doc.lines.map(l => l.value)).toEqual([undefined, 'sk-SECRET-123', 'postgres://u:p@h/db', '', 'single # not a comment', undefined, 'plain value'])
-  doc.lines[1] = setValue(doc.lines[1]!, 'sk-NEW-456')
+  expect(doc.lines.map(l => l.value)).toEqual([undefined, 'YOUR_API_KEY', 'postgres://localhost/db', '', 'single # not a comment', undefined, 'plain value'])
+  doc.lines[1] = setValue(doc.lines[1]!, 'YOUR_NEW_KEY')
   doc.lines[2] = setValue(doc.lines[2]!, 'say "hi"')
   doc.lines[4] = setValue(doc.lines[4]!, "it's")
   doc.lines.splice(3, 1)
   doc.lines.push(newLine('NEW_ONE= hello world')!)
   expect(serializeEnv(doc)).toBe(`# Peek test env
-API_KEY=sk-NEW-456
+API_KEY=YOUR_NEW_KEY
 export DB_URL='say "hi"' # main db
 QUOTED="it's"
-# OLD_KEY=old-secret-999
+# OLD_KEY=YOUR_OLD_KEY
 LAST=plain value
 NEW_ONE="hello world"
 `)
@@ -528,7 +528,7 @@ test('the env model: a double-quoted value with a backslash escape is locked, on
 })
 
 // CRLF, LF and CR in one file: each line is read on its own, as dotenv readers read it.
-const MIXED = 'A=1\r\nAPI_KEY=sk-SECRET-123\nexport DB_URL="postgres://u:p@h/db"\rCERT="line one\nline two"\r\nLAST=plain value'
+const MIXED = 'A=1\r\nAPI_KEY=YOUR_API_KEY\nexport DB_URL="postgres://localhost/db"\rCERT="line one\nline two"\r\nLAST=plain value'
 
 test('the env model: a file mixing CRLF, LF and CR line ends is read line by line, every value masked', () => {
   const doc = parseEnv(MIXED)
@@ -545,13 +545,13 @@ test('the env model: a mixed-ending file saves byte for byte, and an edit change
   const doc = parseEnv(MIXED)
   const at = doc.lines.findIndex(l => l.key === 'API_KEY')
   expect(at).toBe(1)
-  doc.lines[at] = setValue(doc.lines[at]!, 'sk-NEW-456')
+  doc.lines[at] = setValue(doc.lines[at]!, 'YOUR_NEW_KEY')
   doc.lines.push(newLine('NEW_ONE=x')!)
-  expect(serializeEnv(doc)).toBe(`${MIXED.replace('sk-SECRET-123', 'sk-NEW-456')}\r\nNEW_ONE=x`)
+  expect(serializeEnv(doc)).toBe(`${MIXED.replace('YOUR_API_KEY', 'YOUR_NEW_KEY')}\r\nNEW_ONE=x`)
 })
 
 test("the env model: a line it can't read as KEY=value is masked whole; blank lines and comments show as written", () => {
-  const doc = parseEnv('KEY: sk-colon-1\n1KEY=sk-digit-2\nsk-live-123\n\n  \n# a comment\n')
+  const doc = parseEnv('KEY: YOUR_API_KEY\n1KEY=YOUR_API_KEY\nYOUR_API_KEY\n\n  \n# a comment\n')
   expect(doc.lines.map(maskedRow)).toEqual([MASK, MASK, MASK, '', '  ', '# a comment'])
 })
 
@@ -690,14 +690,14 @@ test('masked by default; v reveals the selected key and moving away masks it; ed
   // v reveals the selected (focused) key; moving away masks it again.
   await $.ui.focus({ component: 'Pane', requestId: 'peek', element: 'env:2', origin: { kind: 'person' } })
   await ui.press({ key: 'reveal' })
-  expect(await label('env:2')).toContain('DB_URL = postgres://u:p@h/db')
+  expect(await label('env:2')).toContain('DB_URL = postgres://localhost/db')
   await $.ui.focus({ component: 'Pane', requestId: 'peek', element: 'env:4', origin: { kind: 'person' } })
   expect(await label('env:2')).toContain(`DB_URL = ${MASK}`)
   expect(await label('env:4')).toContain(`QUOTED = ${MASK}`)
   // Enter edits in an Input; a adds; d asks, y deletes.
   await $.ui.focus({ component: 'Pane', requestId: 'peek', element: 'env:1', origin: { kind: 'person' } })
   await ui.press({ key: 'env:1' })
-  await ui.input({ key: 'env-value', text: 'sk-NEW-456' })
+  await ui.input({ key: 'env-value', text: 'YOUR_NEW_KEY' })
   await ui.press({ key: 'add' })
   await ui.input({ key: 'env-new', text: 'NEW_ONE=hello world' })
   await $.ui.focus({ component: 'Pane', requestId: 'peek', element: 'env:3', origin: { kind: 'person' } })
@@ -718,10 +718,10 @@ test('masked by default; v reveals the selected key and moving away masks it; ed
     ['rmdir', '/repo/.peek-a1b2c3d4'],
   ])
   expect(written).toEqual([{ path: temp, text: `# Peek test env
-API_KEY=sk-NEW-456
-export DB_URL="postgres://u:p@h/db" # main db
+API_KEY=YOUR_NEW_KEY
+export DB_URL="postgres://localhost/db" # main db
 QUOTED='single # not a comment'
-# OLD_KEY=old-secret-999
+# OLD_KEY=YOUR_OLD_KEY
 LAST=plain value
 NEW_ONE="hello world"
 ` }])
@@ -837,7 +837,7 @@ test('back from the .env editor with unsaved edits asks first; no leaves them, y
   expect(await rows(ui)).toHaveLength(2) // .env files never list: they open by path alone
   await peek($, '.env.peek-test')
   await ui.press({ key: 'env:1' })
-  await ui.input({ key: 'env-value', text: 'sk-NEW-456' })
+  await ui.input({ key: 'env-value', text: 'YOUR_NEW_KEY' })
   await ui.press({ key: 'back' })
   expect(await ui.find({ text: 'Unsaved changes. Go back without saving?' })).toBeDefined()
   expect(await rows(ui)).toEqual([])

@@ -5,6 +5,15 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.3.1] - 2026-12-18
+
+Hooks changed: none.
+
+### Changed
+
+- The tests of peek's masked `.env` editor use placeholders such as `YOUR_API_KEY` in place of
+  made-up keys, which a secret scan can take for real ones. Nothing the plugin does changes.
+
 ## [2.3.0] - 2026-12-17
 
 Hooks changed: `session-start` (it says when a handoff message still in the file was read).
