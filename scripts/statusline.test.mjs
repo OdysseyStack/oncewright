@@ -129,7 +129,7 @@ test("ponytail's default badge gives way to [ODYSSEY]; its other badges and any 
   assert.ok(strip(render(data, "main · 3 files", NOENV)).startsWith("main · 3 files  [ODYSSEY]"));
 });
 
-test("the row tags a waiting handoff, and nothing the file says", () => {
+test("the row tags a waiting handoff, not one marked read, and nothing the file says", () => {
   const root = path.join(scratch, "repo");
   mkdirSync(path.join(root, "directives", "handoff"), { recursive: true });
   const handoff = path.join(root, "directives", "handoff", "current.md");
@@ -141,6 +141,10 @@ test("the row tags a waiting handoff, and nothing the file says", () => {
   assert.ok(strip(tagged).endsWith("10% · handoff waiting"));
   assert.ok(tagged.includes(`${GOLD}handoff waiting`), "the handoff tag is gold");
   assert.doesNotMatch(tagged, /MESSAGE-TEXT/);
+  writeFileSync(handoff, "<!-- read 2026-12-17 12:55 -->\nMESSAGE-TEXT\n");
+  assert.ok(!strip(render(data, "", NOENV)).includes("handoff"), "a message marked read is not waiting");
+  writeFileSync(handoff, "<!-- read README.md -->\nMESSAGE-TEXT\n");
+  assert.ok(strip(render(data, "", NOENV)).includes("handoff waiting"), "a read line carries its time");
   assert.ok(!strip(render({ cwd: path.join(scratch, "nowhere") }, "", NOENV)).includes("handoff"), "no folder, no tag");
 });
 

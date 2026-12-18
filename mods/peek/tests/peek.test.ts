@@ -157,7 +157,7 @@ const homeWorld = (on: On, worktrees: string | null) =>
       '/homes/me/notes.md': { realPath: '/homes/me/notes.md' },
       '/homes/me/notes/todo.md': { realPath: '/homes/me/notes/todo.md' },
     },
-    files: { '/homes/me/.claude/.credentials.json': '{"token":"sk-ant-SECRET"}', '/homes/me/.config/gh/hosts.yml': 'oauth_token: gho_SECRET\n', '/homes/me/notes.md': 'notes\n', '/homes/me/notes/todo.md': '# Todo\n' },
+    files: { '/homes/me/.claude/.credentials.json': '{"token":"YOUR_API_KEY"}', '/homes/me/.config/gh/hosts.yml': 'oauth_token: YOUR_GITHUB_TOKEN\n', '/homes/me/notes.md': 'notes\n', '/homes/me/notes/todo.md': '# Todo\n' },
     answer: argv => {
       if (argv.join(' ') === 'git rev-parse --show-toplevel') return '/homes/me\n'
       if (argv.join(' ') === 'git ls-files -co --exclude-standard -z') return 'notes.md\0.config/gh/hosts.yml\0.claude/.credentials.json\0'

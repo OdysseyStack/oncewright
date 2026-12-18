@@ -5,6 +5,27 @@ All notable changes to this plugin are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every entry names the hooks that
 changed, because a changed hook changes what a session may do.
 
+## [2.3.0] - 2026-12-17
+
+Hooks changed: `session-start` (it says when a handoff message still in the file was read).
+
+### Changed
+
+- `/oncewright:handoff` no longer empties the handoff file when it reads it. It puts a line on
+  top saying when it was read, `<!-- read YYYY-MM-DD HH:MM -->`, and leaves the message as it is,
+  so a session that ends without writing a new handoff leaves the next one the same message. A
+  session that finds a message already read says when it was read, and checks the git log and
+  the repo's current state since then before redoing any of it. `/oncewright:handoff write` and
+  `/oncewright:wrap-up` replace a message already read without asking first; another session's
+  message that no session has read still makes them stop and ask. Started without a prompt of
+  your own, the launcher now opens with `/oncewright:handoff` while a read message stays in the
+  file.
+- The status bar shows `handoff waiting` only for a message no session has read yet.
+  `/oncewright:setup status` and the session-start hook say when the message still in the file
+  was read. The bar runs from a copy in `~/.claude`: as for any update, the next session says the
+  copy differs, and `/oncewright:setup` refreshes it. Until then the old copy keeps showing
+  `handoff waiting` after a message is read.
+
 ## [2.2.3] - 2026-12-14
 
 Hooks changed: none.

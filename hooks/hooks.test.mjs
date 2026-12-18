@@ -649,6 +649,25 @@ test("the session-start hook tells Claude of a compaction, and a waiting handoff
   assert.equal(hook("session-start.mjs", oldOrder, start("resume")).stdout, "", "a work order an older kit left is not reported");
 });
 
+test("the session-start hook tells Claude and the user when a handoff message still there was read, but not after a compaction, and nothing the file says", () => {
+  const dir = repo(null, { "directives/handoff/current.md": "<!-- read 2026-12-17 12:55 -->\nMESSAGE-TEXT\n" });
+  const result = hook("session-start.mjs", dir, start("startup"));
+  assert.equal(result.status, 0);
+  assert.equal(
+    context(result),
+    "Odyssey: the handoff message in directives/handoff/current.md was read at 2026-12-17 12:55, and no new one has been written since; /oncewright:handoff reads it again.",
+  );
+  assert.equal(
+    said(result).systemMessage,
+    "Odyssey: the handoff message was read at 2026-12-17 12:55, and no new one has been written since; run /oncewright:handoff to read it again.",
+  );
+  assert.doesNotMatch(result.stdout, /MESSAGE-TEXT|waiting/);
+  for (const source of ["resume", "clear"]) assert.match(context(hook("session-start.mjs", dir, start(source))), /was read at 2026-12-17 12:55/, source);
+  const compacted = hook("session-start.mjs", dir, start("compact"));
+  assert.equal(context(compacted), CLAUDE_LINES.compact, "mid-work after a compaction, no read notice");
+  assert.equal(said(compacted).systemMessage, undefined);
+});
+
 test("the session-start hook tells Claude and the user when a timer waits in timers.md, with or without a handoff, and counts the entries", () => {
   const entry = (id) => `## ${id} · \`30 9 8 12 *\`\nTIMER-TEXT: run the sweep.\n\n`;
   const one = repo(null, { "directives/handoff/timers.md": entry("sweep") });

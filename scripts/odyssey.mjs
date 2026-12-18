@@ -92,7 +92,7 @@ import { configuredCommands, gateCommands, isTrusted, loadTrust, localBin, trust
 import { docsCheck } from "../lib/docs.mjs";
 import { hereLine, nextStep, openThreads } from "../lib/threads.mjs";
 import { decide, readPull, roundFacts, say, waitFor } from "../lib/cr.mjs";
-import { HANDOFF, WORKING, slotState } from "../lib/handoff.mjs";
+import { HANDOFF, WORKING, readAt, slotState } from "../lib/handoff.mjs";
 import { STAMP } from "../lib/stamp.mjs";
 import { BAR_SOURCE, DIRS, LAUNCHER_MARK, LAUNCH_SOURCE, MODS, barFile, barScript, binDir, claudeHome, dirsOf, isMod, kitLaunchers, launchCopy, launchFile, launcherRoot, modCopy, modDir, modSource, runsBar, userSettings } from "../lib/copies.mjs";
 
@@ -692,6 +692,7 @@ if (command === "config") {
   if (handoff === "missing") out.push(`Handoff: ${HANDOFF} is missing; /oncewright:setup writes it.`);
   else if (handoff === "unreadable") out.push(`Handoff: ${HANDOFF} can't be read.`);
   else if (handoff === "empty") out.push("Handoff: none waiting.");
+  else if (handoff === "read") out.push(`Handoff: none waiting; the message in it was read at ${readAt(path.join(root, HANDOFF))}, and the next /oncewright:handoff write replaces it.`);
   else out.push("Handoff: a message is waiting; /oncewright:handoff reads it.");
   const launchers = launchersFor(path.resolve(root));
   if (launchers.length) out.push(`Launcher: ${launchers.map((l) => `\`${l}\``).join(", ")} opens this repo, and starts the next session after each wrap-up.`);

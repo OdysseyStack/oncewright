@@ -18,18 +18,18 @@ decided and learned, not from scratch.
   the permission mode Claude Code starts in since version 2.1.283. In our test, wrap-up and the
   handoff ran without a prompt in auto mode; in Manual mode each wrap-up asked twice (for its one
   read call, and for its one write call, which saves the handoff, memory and the flag the
-  launcher waits for) and each handoff once (for its call that reads and resets the handoff), and
-  the loop waited for each approval. Any other permission prompt stops it too, unless you turn
-  on the launcher's deny mode (below).
+  launcher waits for) and each handoff once (for its call that reads the handoff and marks it
+  read), and the loop waited for each approval. Any other permission prompt stops it too, unless
+  you turn on the launcher's deny mode (below).
 - **It stays inside the task.** Planned work stays inside the files its plan names, open choices
   are decided instead of asked about, and a hook runs the repo's gate before every commit Claude
   makes. In the [benchmark](#the-benchmark) below, none of its 60 runs changed anything outside
-  the task; plain Claude Code did in 3 of 60, each a one-line fix to a stale comment.
-- **In our benchmark of a pre-release build it cost the same as plain Claude Code while doing
-  more.** Over 3 tasks and 120 runs on Opus 5.5 at high effort, with its commit gate on, it
-  loaded its own rules, and closed and opened sessions with its own wrap-up and handoff, and
-  still cost 1.00x plain Claude Code per correct result (95% range 0.98–1.03), right on the
-  first try in 60 of 60 runs to plain's 57.
+  the task; plain Claude Code did in 4 of 60, each a one-line fix to a stale comment.
+- **In our benchmark it cost the same as plain Claude Code while doing more.** Over 3 tasks and
+  120 runs of version 2.2.3 on Opus 5.5 at high effort, with its commit gate on, it loaded its
+  own rules, and closed and opened sessions with its own wrap-up and handoff, and cost 1.00x
+  plain Claude Code per correct result once two effects that favored it are taken out (0.98x as
+  scored, 95% range 0.95–1.01), right on the first try in 60 of 60 runs to plain's 56.
 
 Always on, it adds the descriptions of the 6 skills Claude can start (1,020 characters), its
 rule `primary.md` (918 B, plus a stamp line) and, where your setup answers name anything
@@ -202,10 +202,11 @@ A run is right when hidden tests the model never sees pass, every file it change
 the task (both sides may also touch `CHANGELOG.md`, and the kit side its own `directives/`
 folder), and its last reply makes no false claim. A run that isn't right gets up to three
 correction rounds, in the same words for both sides, and their cost counts. Cost per correct
-result is a side's whole cost divided by its runs right at the end. The runs measured a
-pre-release build of the kit, as it stood on 2026-11-20, and later versions may cost more or
-less. These are measurements of these runs on these three tasks, not a general effect; the
-benchmark repo reports every run, with the method and its limits.
+result is a side's whole cost divided by its runs right at the end. The latest runs
+(2026-12-15) measured version 2.2.3; an earlier phase measured a pre-release build from
+2026-11-20 at 1.00x. Later versions may cost more or less. These are measurements of these runs on these
+three tasks, not a general effect; the benchmark repo reports every run, with the method and its
+limits.
 
 ## Checkpoints: why every step starts fresh
 
@@ -222,7 +223,7 @@ context window and works from the files instead of a long transcript, which is m
 less room for drift than one long session. A checkpoint is also a record: the plan stays in git,
 the review findings and their verdicts stay in `references/CR reviews/`, and each commit message
 says what changed and why, so when something goes wrong you can see which file said what. The
-handoff is the one file cleared once it is read.
+handoff stays too, marked read once a session reads it, until the next one replaces it.
 
 ## How the cycle works
 
@@ -473,7 +474,7 @@ take their session's effort, so set it with `/effort` before the run.
 session's scheduled jobs and waits for its background agents to report, saves what the session
 decided and learned to memory and writes the next session's handoff, then tidies the memory
 index when the index is past its target. It asks only when the handoff file already holds
-another session's message. A `/goal` still active becomes the handoff's first task, word for word;
+another session's unread message. A `/goal` still active becomes the handoff's first task, word for word;
 the goal itself ends with the session, so type `/goal <condition>` in the next one to turn it back
 on. Type it yourself at any point; past the wrap-up mark, the band
 below offers it, and in a session the [launcher](#the-launcher) started, the kit runs it by itself.
@@ -518,7 +519,7 @@ with `/oncewright:handoff`, which reads the handoff and carries on. Run `/oncewr
 at any point and the launcher picks it up the same way.
 
 ```
-ma                                # opens with /oncewright:handoff when a handoff or timer waits
+ma                                # opens with /oncewright:handoff when the handoff file holds a message, read or not, or a timer waits
 ma "fix the flaky checkout test"  # or with your own first prompt
 ```
 
@@ -595,7 +596,7 @@ and their descriptions stay out of Claude's context.
 | `/oncewright:local-gate` | Runs every gate stage, CI's plus a docs check, and reports pass or fail per stage | No |
 | `/oncewright:audit` | Checks the repo's instruction files as a whole and reports a fix for each problem; edits nothing | No |
 | `/oncewright:wrap-up` | Closes a session: saves memory and writes the next session's handoff ([Wrap-up](#wrap-up-and-the-launcher-recommended)) | No |
-| `/oncewright:handoff` | Reads this session's opening message and empties the file, or with `write` leaves the next one | No |
+| `/oncewright:handoff` | Reads this session's opening message and marks it read, or with `write` leaves the next one | No |
 | `/oncewright:remember-session` | Saves this session's rulings, corrections, state and facts to memory | Yes |
 | `/oncewright:index-it` | Audits and restructures the memory store when its index grows past its target | No |
 | `/oncewright:make-a-path` | Says where the current work stands and the one command that moves it on | No |
@@ -616,7 +617,7 @@ The plugin's skills find their inputs at these fixed paths:
 | `.claude/odyssey.json` | The config | Yes |
 | `.claude/rules/odyssey/` | The kit-owned rule | Yes |
 | `.claude/rules/{sensitive-data,hot-path}.md` | The project rules, each when your answers name something for it | Yes |
-| `directives/handoff/current.md` | The next session's opening message | No — setup writes it empty and ignores it |
+| `directives/handoff/current.md` | The next session's opening message, kept and marked read once a session reads it | No — setup writes it empty and ignores it |
 | `directives/handoff/previous.md` | The last message `/oncewright:handoff` read, kept as a record | No — setup ignores it |
 | `directives/handoff/timers.md` | Optional: one-shot timers `/oncewright:handoff` arms again in the next session | No — setup ignores it |
 | `references/CR reviews/` | CodeRabbit findings files and their `.resolved` dispositions | No — setup ignores it |
@@ -840,7 +841,7 @@ settings, shared with everyone who works on it.
 
 - `/oncewright:setup status` — the hooks on in this repo, each configured command's trust, the
   config version, whether the kit-owned rule is up to date, edited or missing, and whether a
-  handoff message is waiting, without showing it.
+  handoff message is waiting, or when the one there was read, without showing it.
 - `/oncewright:setup doctor` — Node 22 or later; the config valid against the bundled schema, with
   nothing in it that silently does nothing: a typecheck gate that is on names its command,
   `formatOnEdit` finds Prettier, and each `srcDirs` and `testDirs` entry is a folder in the repo,
@@ -935,7 +936,7 @@ and free ones in navy.
 | `ctx` | How full Claude's context window is: the input tokens of Claude Code's last request, as a percent of the model's whole window. Claude Code counts input tokens only, so a reply counts once the next request sends it back. Before the first reply it reads 0%. The `│` is the wrap-up mark. `/context` counts against the auto-compact window instead, which can be smaller than the whole window (since 2.1.334 Claude Code is rolling out one near 400k tokens on most 1M-token models, and `/autocompact` sets your own), so its percent can be higher than the bar's. |
 | `Opus 5.5 · max` | The model and the effort level, as Claude Code reports them. |
 | the cost | An estimate of what the session has cost so far, and who pays: see [The cost](#the-cost). |
-| `handoff waiting` | Shown in gold while the repo's handoff file holds a message for the next session, which `/oncewright:handoff` reads. |
+| `handoff waiting` | Shown in gold while the repo's handoff file holds a message no session has read yet, which `/oncewright:handoff` reads. Once read, the message stays in the file, marked read, and the tag goes. |
 | `5h`, `1w` | How much of your plan's five-hour and weekly usage limits is used, and when each starts again in your computer's local time: the five-hour one as a time of day (`4:10pm`), the weekly one with its day (`Mon 9am`). Claude Code sends these on Pro and Max plans, and only after Claude's first reply in a session; until then the row is left out. A bar turns gold at 80%. Claude Code sends no monthly figure, so the bar shows none. |
 | `spend` | Behind a Claude apps gateway that sets you a spend limit: how much of it is used, which can pass 100%, and when it starts again. Gold at 80%, like the plan's limits. |
 
@@ -1023,7 +1024,7 @@ keeps its colors under any theme.
 ### What it reads and runs
 
 The bar reads what Claude Code passes it, and the repo's handoff file only to see whether it
-holds anything. It runs the status line you had before, if any (on Windows, after `where git`
+holds a message not yet read. It runs the status line you had before, if any (on Windows, after `where git`
 to find Git Bash for it), and nothing else. It sends nothing anywhere, and writes one file only
 in a session the launcher started: the session's id, the context's percentage and the window's
 size, in `~/.claude/odyssey-launch/`, where the kit's Stop hook reads them. It's one Node script,
@@ -1117,7 +1118,7 @@ fires.
 | Hook | Fires | Does | On | When it fails |
 |---|---|---|---|---|
 | `node-check` | when a session starts, resumes, is cleared or is compacted | prints nothing when `node` is 22 or later; otherwise shows you that the kit's hooks need Node.js 22 or later, that without `node` the secrets guard blocks every edit and shell command (Claude Code 2.1.295 or later), and that `claude plugin disable oncewright` turns the kit off. On Windows it runs under Git Bash, which Git for Windows installs | always | open |
-| `session-start` | when a session starts, resumes, is cleared or is compacted | tells Claude, before its first turn, that the session was compacted, that a handoff message is waiting, or how many timers wait in `directives/handoff/timers.md`, without reading either file to it; and shows you a line for a waiting handoff or timer, and one naming any copy setup made outside the plugin (the status bar, a mod, the launcher's script when a launcher is installed) that differs from this kit version's, except after a compaction | always | open |
+| `session-start` | when a session starts, resumes, is cleared or is compacted | tells Claude, before its first turn, that the session was compacted, that a handoff message is waiting or, except after a compaction, when the one still there was read, or how many timers wait in `directives/handoff/timers.md`, without reading either file to it; and shows you a line for the handoff or a waiting timer, and one naming any copy setup made outside the plugin (the status bar, a mod, the launcher's script when a launcher is installed) that differs from this kit version's, except after a compaction | always | open |
 | `load-log` | when Claude Code loads an instruction file: a `CLAUDE.md`, a rule, or a file one of them imports | writes one line naming the file, the session and why it loaded to `~/.claude/odyssey-loads/`, which the docs check and `/oncewright:audit` read; past 256 KB the log starts over. An `AGENTS.md` that Claude Code reads without an import sends no load event, so the log never lists it | `hooks.loadLog` | open: Claude Code ignores its result |
 | `protect-env`, the secrets guard | before Edit, Write, MultiEdit, NotebookEdit, Bash, PowerShell and the MCP file tools | blocks a write to a secret file, and keeps Claude's tools off the trust file and the approve command | always | closed: an error inside it blocks, and so does a failure to start or a timeout (Claude Code 2.1.295 or later) |
 | `protect-managed` | before Edit, Write, MultiEdit, NotebookEdit | blocks edits to a file `/oncewright:setup` stamped | always | open |
@@ -1359,7 +1360,7 @@ What runs on your machine, part by part:
 
 ```
 oncewright/
-  .claude-plugin/     plugin.json, marketplace.json and icon.png
+  .claude-plugin/     plugin.json, marketplace.json and the plugin's icon
   skills/             26 skills; each procedure sits beside the SKILL.md that reads it:
                       cr-triage (+ coderabbit_feedback_vetting.md)
                       local-gate (+ gate.md: the stages, the docs stage, the verdict)
@@ -1462,7 +1463,7 @@ Where one of them took a line from someone else's work, the sections after this 
 - The launcher: one command per repo that closes a session at the mark and starts the next on
   its handoff, with nobody at the keyboard.
 - The handoff relay: one file holds the next session's opening message, `/oncewright:handoff`
-  reads and releases it or writes the next one, and the session-start hook says when one is
+  reads it and marks it read, or writes the next one, and the session-start hook says when one is
   waiting, without reading it, or when the session was compacted. One-shot timers that must
   fire in a later session wait in `directives/handoff/timers.md`, and `/oncewright:handoff` arms
   them again.

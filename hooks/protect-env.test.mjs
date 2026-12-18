@@ -365,7 +365,7 @@ test("bash: a tool's own output flag names a target: openssl, mkcert, curl, wget
     "ssh-keygen -y -f ~/.ssh/id_ed25519 > id_ed25519.pub",
     "ssh-keygen -l -f ~/.ssh/id_ed25519",
     "openssl req -new -key server.key -out server.csr",
-    "curl -fsSL https://example.test/install.sh -o install.sh",
+    "curl -fsSL https://example.test/page.html -o page.html",
   ]) {
     assert.equal(bash(command), ALLOWED, command);
   }
@@ -402,7 +402,7 @@ test("bash: a quoted separator, a run of short flags and a continued line still 
     "sed -i 's|a|b|' src/app.ts",
     "sed -n 's|a|b|p' .env",
     "grep -E 'KEY=(a|b)' .env",
-    "curl -sSLo install.sh https://example.test/install.sh",
+    "curl -sSLo page.html https://example.test/page.html",
     "gcc -o build/app main.c",
     "go build -o bin/server ./cmd/server",
     "sort -o sorted.txt in.txt",

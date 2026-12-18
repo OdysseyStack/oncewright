@@ -2,8 +2,10 @@
 
 1. Read `${ODYSSEY_ROOT:-.}/directives/handoff/current.md` first, and write there: in a session
    the launcher started, `ODYSSEY_ROOT` is the repo it opened, so a session that moved into a
-   worktree writes where the launcher reads. If it holds a message from another session, stop,
-   show it, and ask whether to overwrite. Never silently clobber.
+   worktree writes where the launcher reads. A message whose first line is a read line
+   (`<!-- read … -->`) has been read: replace it. A message from another session with no read
+   line is unread: stop, show it, and ask whether to overwrite. Never silently clobber.
+   Replace the whole file: the new message never starts with a read line.
 2. Before writing a line, ask whether you can do it now: if it needs no approval you don't have
    and this session may do it (a compacted session only writes this message), do it, and write
    down the result instead.

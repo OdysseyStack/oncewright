@@ -300,7 +300,7 @@ test("the launcher refuses a flag anywhere on the line, not only first, and pass
   assert.match(name, /^repo-\d+$/, "the session is named for its folder");
 });
 
-test("the first session opens with the handoff only when a message or a timer waits, and plain otherwise", async () => {
+test("the first session opens with the handoff only when a message, read or not, or a timer waits, and plain otherwise", async () => {
   const { bin, log } = stubClaude(`appendFileSync(log, JSON.stringify(process.argv.slice(4)) + "\\n");`); // after --name <repo>
   const root = fresh("repo");
   const slot = path.join(root, "directives", "handoff");
@@ -315,7 +315,9 @@ test("the first session opens with the handoff only when a message or a timer wa
   writeFileSync(path.join(slot, "timers.md"), "");
   writeFileSync(path.join(slot, "current.md"), "<!-- Empty: the closing session writes here. -->\nFirst: fix the login bug.\n");
   await launch(opts);
-  assert.deepEqual(readFileSync(log, "utf8").trim().split(/\r?\n/), ["[]", "[]", `["${HANDOFF}"]`, `["${HANDOFF}"]`]);
+  writeFileSync(path.join(slot, "current.md"), "<!-- read 2026-12-17 12:55 -->\nFirst: fix the login bug.\n"); // read, and no new one written
+  await launch(opts);
+  assert.deepEqual(readFileSync(log, "utf8").trim().split(/\r?\n/), ["[]", "[]", `["${HANDOFF}"]`, `["${HANDOFF}"]`, `["${HANDOFF}"]`]);
 });
 
 test("after wrap-up the launcher gives the session's other Stop hooks 10 seconds before it ends the session", async () => {

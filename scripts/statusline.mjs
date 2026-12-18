@@ -116,10 +116,12 @@ const limitsOf = (data, now) =>
 const modelLabel = (data) => [data?.model?.display_name, data?.effort?.level].filter(Boolean).join(" · ");
 
 // A slot holds a message once it has more than whitespace and HTML comments, the form every
-// placeholder takes (lib/handoff.mjs's slotState, which this copy can't import).
+// placeholder takes, and it waits until /oncewright:handoff puts a read line on top
+// (lib/handoff.mjs's slotState, which this copy can't import).
 const held = (file) => {
   try {
-    return readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
+    const text = readFileSync(file, "utf8");
+    return !/^<!-- read (\d{4}-\d\d-\d\d \d\d:\d\d) -->(?:\r?\n|$)/.test(text) && text.replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
   } catch {
     return false;
   }

@@ -1,15 +1,16 @@
 // SessionStart: tells Claude, before its first turn, what the files on disk say about the
 // session it is starting. After a compaction, that a summary replaced the earlier turns
 // (`/oncewright:what-next` reads it as a cue to write the handoff). On every start,
-// resume, clear or compaction, whether the handoff holds a message, without reading it to
-// Claude: the handoff is read only when the user runs /oncewright:handoff, and nothing it says
-// reaches Claude from here. How many timers wait in timers.md, which the same command arms, so a
-// session started without the launcher hears of them too. And, to the user alone, any copy
-// setup made outside the plugin (the status bar, a mod, the launcher) that differs from this kit
-// version's, as one does after `claude plugin update` until /oncewright:setup refreshes it.
+// resume, clear or compaction, whether the handoff holds a message, or, except after a
+// compaction, when the one it holds was read, without reading it to Claude: the handoff is
+// read only when the user runs /oncewright:handoff, and nothing it says reaches Claude from
+// here. How many timers wait in timers.md, which the same command arms, so a session started
+// without the launcher hears of them too. And, to the user alone, any copy setup made outside
+// the plugin (the status bar, a mod, the launcher) that differs from this kit version's, as one
+// does after `claude plugin update` until /oncewright:setup refreshes it.
 //
 // Each fact is one plain line for Claude, stated as a fact, in the JSON output's
-// `additionalContext`. The waiting handoff and timers also go to the user, in
+// `additionalContext`. The handoff and timers also go to the user, in
 // `systemMessage`, since nothing this hook tells Claude reaches the screen; not after a
 // compaction, where the line would repeat in the middle of the work. Nothing to say, nothing
 // printed. Each fact fails open on its own: one that can't be read is left out, never worth a
@@ -17,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { resolveConfig } from "../lib/config.mjs";
-import { HANDOFF, TIMERS, slotState } from "../lib/handoff.mjs";
+import { HANDOFF, TIMERS, readAt, slotState } from "../lib/handoff.mjs";
 import { staleCopies } from "../lib/copies.mjs";
 
 let source;
@@ -32,9 +33,8 @@ try {
 } catch {
   // The start folder can't be read, such as a worktree removed: nothing on disk to report.
 }
-const held = (file) => root !== null && slotState(path.join(root, file)) === "held";
-
-const handoff = held(HANDOFF);
+const handoff = root === null ? null : slotState(path.join(root, HANDOFF));
+const readTime = handoff === "read" ? readAt(path.join(root, HANDOFF)) : null;
 let timers = 0;
 try {
   if (root !== null) timers = (readFileSync(path.join(root, TIMERS), "utf8").match(/^## /gm) ?? []).length;
@@ -44,10 +44,13 @@ try {
 const timerLine = timers > 1 ? `${timers} timers wait in ${TIMERS}; /oncewright:handoff arms them.` : `1 timer waits in ${TIMERS}; /oncewright:handoff arms it.`;
 const lines = [];
 if (source === "compact") lines.push("Odyssey: this session was compacted: a summary replaced its earlier turns.");
-if (handoff) lines.push(`Odyssey: a handoff message is waiting in ${HANDOFF}; /oncewright:handoff reads it.`);
+if (handoff === "held") lines.push(`Odyssey: a handoff message is waiting in ${HANDOFF}; /oncewright:handoff reads it.`);
+// After a compaction the session is mid-work: a message it already read is no news.
+if (handoff === "read" && source !== "compact") lines.push(`Odyssey: the handoff message in ${HANDOFF} was read at ${readTime}, and no new one has been written since; /oncewright:handoff reads it again.`);
 if (timers) lines.push(`Odyssey: ${timerLine}`);
 const shown = [];
-if (handoff) shown.push("a handoff message is waiting; run /oncewright:handoff to read it.");
+if (handoff === "held") shown.push("a handoff message is waiting; run /oncewright:handoff to read it.");
+if (handoff === "read") shown.push(`the handoff message was read at ${readTime}, and no new one has been written since; run /oncewright:handoff to read it again.`);
 if (timers) shown.push(timerLine);
 let stale = [];
 try {

@@ -20,8 +20,10 @@ own files: a task's limit such as "don't change any files" covers the task's wor
    launcher sets `ODYSSEY_ROOT` to the repo it opened, so from a worktree the handoff still goes
    where it reads), and `git status --short --branch`. With more than about 10 memory files, add
    `../remember-session/SKILL.md` and follow its §3 when you write.
-3. **Write, in one Bash call** (heredocs). If `current.md` holds another session's message, show
-   it and ask instead; do not quit.
+3. **Write, in one Bash call** (heredocs). If `current.md` holds a message this session wrote, or
+   one marked read (its first line is a read line), replace it. If it holds an unread one from
+   another session, show it and ask instead; do not quit. The new message replaces the whole
+   file: it never starts with a read line.
    - **Memory:** only what outlives the next session: rulings and corrections, with the user's
      words and the why; facts the repo can't record (consoles, vendor behavior, values); claims
      this session proved wrong, corrected where they stand. A note holds its current state

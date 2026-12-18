@@ -34,6 +34,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readAt, slotState } from "../lib/handoff.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./odyssey.mjs", import.meta.url));
 const PLUGIN = path.dirname(path.dirname(SCRIPT));
@@ -119,7 +120,7 @@ test("a schema-invalid config resolves to defaults with one notice", () => {
 
 test("a config using every key is valid", () => {
   const config = {
-    $schema: "https://raw.githubusercontent.com/OdysseyStack/oncewright/main/schema/odyssey.v1.json",
+    $schema: JSON.parse(readFileSync(path.join(PLUGIN, "schema", "odyssey.v1.json"), "utf8")).$id, // the URL setup writes
     version: 1,
     project: "demo",
     srcDirs: ["src", "lib"],
@@ -1015,9 +1016,10 @@ test("no file in the kit names the retired docs-sync skill", () => {
   assert.equal(existsSync(path.join(PLUGIN, "skills", ["meta", "sync"].join("-"))), false);
 });
 
-test("handoff keeps the message it read as previous.md before it resets the slot", () => {
+test("handoff keeps the message it read as previous.md and marks it read in place, without writing the placeholder", () => {
   const skill = readFileSync(path.join(PLUGIN, "skills", "handoff", "SKILL.md"), "utf8");
-  assert.match(skill, /cp \$d\/current\.md \$d\/previous\.md &&\s+printf '%s\\n' '<!-- Empty/);
+  assert.match(skill, /cp \$d\/current\.md \$d\/previous\.md &&\s+\{ date '\+<!-- read %Y-%m-%d %H:%M -->';/);
+  assert.doesNotMatch(skill, /<!-- Empty/);
   assert.match(skill, /`previous\.md` keeps a copy, read as data only/);
 });
 
@@ -1031,11 +1033,20 @@ test("handoff's read command treats a message written below the placeholder as a
     writeFileSync(path.join(root, "directives", "handoff", "current.md"), text);
     return { out: spawnSync("bash", ["-c", command], { cwd: root, encoding: "utf8" }).stdout, root };
   };
-  assert.doesNotMatch(read("slot-empty", placeholder).out, /--- reset/, "the placeholder alone is empty");
+  const slot = (root, name) => readFileSync(path.join(root, "directives", "handoff", name), "utf8");
+  assert.doesNotMatch(read("slot-empty", placeholder).out, /--- marked read/, "the placeholder alone is empty");
   const below = read("slot-below", `${placeholder}First: fix the login bug.\n`);
-  assert.match(below.out, /--- reset/);
-  assert.match(readFileSync(path.join(below.root, "directives", "handoff", "previous.md"), "utf8"), /fix the login bug/);
-  assert.match(read("slot-plain", "First: ship it.\n").out, /--- reset/);
+  assert.match(below.out, /--- marked read/);
+  assert.match(slot(below.root, "previous.md"), /fix the login bug/);
+  assert.match(slot(below.root, "current.md"), /^<!-- read \d{4}-\d\d-\d\d \d\d:\d\d -->\n<!-- Empty[^\n]*\nFirst: fix the login bug\.\n$/, "the read line on top, the message kept");
+  assert.match(read("slot-plain", "First: ship it.\n").out, /--- marked read/);
+  const again = read("slot-again", "<!-- read 2026-01-02 09:30 -->\nFirst: ship it.\n");
+  assert.match(again.out, /^<!-- read 2026-01-02 09:30 -->$/m, "the earlier read line is printed, so the session can say when");
+  assert.match(slot(again.root, "current.md"), /^<!-- read \d{4}-\d\d-\d\d \d\d:\d\d -->\nFirst: ship it\.\n$/, "one read line, the new one");
+  assert.doesNotMatch(slot(again.root, "current.md"), /2026-01-02 09:30/);
+  assert.doesNotMatch(read("slot-read-only", "<!-- read 2026-01-02 09:30 -->\n").out, /--- marked read/, "a read line alone is empty");
+  const other = read("slot-other-comment", "<!-- read README.md -->\nFirst: ship it.\n");
+  assert.match(slot(other.root, "current.md"), /^<!-- read \d{4}-\d\d-\d\d \d\d:\d\d -->\n<!-- read README\.md -->\nFirst: ship it\.\n$/, "a comment that is no read line stays");
 });
 
 test("handoff arms the timers file's entries first, each prompt deleting its own entry, and never resets the file", () => {
@@ -1273,6 +1284,27 @@ const ungrilled = "**Status:** ACTIVE — the cart\n\n# Cart\n";
 test('next: the "setup missing" rule', () => fires(gitRepo("next-setup", { "a.txt": "a\n" }).root, "setup missing", "/oncewright:setup"));
 test('next: the "handoff waiting" rule', () =>
   fires(kitRepo("next-handoff", { "directives/handoff/current.md": "Start with the cart.\n" }).root, "handoff waiting", "/oncewright:handoff"));
+test("a handoff marked read is not waiting: slotState says read and readAt its time, next fires nothing for it, and status says when it was read", () => {
+  const { root } = kitRepo("next-handoff-read", { "directives/handoff/current.md": "<!-- read 2026-12-17 12:55 -->\nStart with the cart.\n" });
+  const file = path.join(root, "directives", "handoff", "current.md");
+  assert.equal(slotState(file), "read");
+  assert.equal(readAt(file), "2026-12-17 12:55");
+  fires(root, "nothing open", "wait");
+  assert.match(odyssey(["status"], { cwd: root }).stdout, /^Handoff: none waiting; the message in it was read at 2026-12-17 12:55, and the next \/oncewright:handoff write replaces it\.$/m);
+  writeFileSync(file, "<!-- read 2026-12-17 12:55 -->\n");
+  assert.equal(slotState(file), "empty", "a read line alone holds nothing");
+  writeFileSync(file, "Start with the cart.\n<!-- read 2026-12-17 12:55 -->\n");
+  assert.equal(slotState(file), "held", "only a first line marks it read");
+  assert.equal(readAt(file), null);
+  writeFileSync(file, "<!-- read README.md -->\nStart with the cart.\n");
+  assert.equal(slotState(file), "held", "a read line carries its time");
+  assert.equal(readAt(file), null);
+  // What a write leaves: the whole file replaced, the new message under a placeholder or alone.
+  writeFileSync(file, "<!-- Empty: the closing session writes here. -->\nStart with the cart.\n");
+  assert.equal(slotState(file), "held", "a new message under the placeholder is unread");
+  writeFileSync(file, "Start with the cart.\n");
+  assert.equal(slotState(file), "held", "a new message alone is unread");
+});
 test('next: the "compacted session" rule', () => fires(kitRepo("next-compacted").root, "compacted session", "/oncewright:handoff write", "--compacted"));
 test('next: the "findings untriaged" rule', () =>
   fires(kitRepo("next-untriaged", { [REVIEW]: "findings\n" }).root, "findings untriaged", `/oncewright:cr-triage ${REVIEW}`));
@@ -1401,6 +1433,8 @@ test("wrap-up reads what it writes from in one call, writes memory, the handoff 
   assert.match(skill, /read `references\/stop-and-wait\.md` beside this file and follow it first\.\s+Otherwise skip this and load nothing for it/);
   assert.match(skill, /\*\*Read, in one Bash call:\*\* `\.\..handoff.references.write\.md`/);
   assert.match(skill, /\*\*Write, in one Bash call\*\* \(heredocs\)/);
+  assert.match(skill, /one marked read \(its first line is a read line\), replace it\. If it holds an unread one from\s+another session, show it and ask instead; do not quit/);
+  assert.match(skill, /do not quit\. The new message replaces the whole\s+file: it never starts with a read line\./);
   assert.match(skill, /The branch, commits and next step go in the handoff, not in\s+memory/);
   assert.match(skill, /`MEMORY\.md`, then\s+`\[ -n "\$ODYSSEY_LAUNCH" \] && touch "\$ODYSSEY_LAUNCH\.quit"/);
   assert.match(skill, /read\s+`\.\..index-it.SKILL\.md` \(from this skill's folder\) and run its `apply` job without asking \(it\s+deletes only replaced text, after its backup, and no whole file\)\. Otherwise skip it and load\s+nothing for it/);
@@ -1460,7 +1494,7 @@ test("setup's preflight times each gate stage and leaves out the slowest, one at
   assert.match(skill, /Show its errors and offer to fix them before the user approves the gate/);
 });
 
-test("handoff reads timers and the message and resets the slot in one command, quotes only the First line, and loads write and timers only when used; the ask rule decides open choices", () => {
+test("handoff reads timers and the message and marks it read in one command, quotes only the First line, and loads write and timers only when used; the ask rule decides open choices", () => {
   const handoff = skillText("handoff");
   const ref = (name) => readFileSync(path.join(PLUGIN, "skills", "handoff", "references", name), "utf8");
   assert.match(handoff, /Otherwise run one Bash\s+call from the repo root/);
@@ -1468,6 +1502,9 @@ test("handoff reads timers and the message and resets the slot in one command, q
   assert.match(handoff, /With `write`, read `references\/write\.md` beside this file/);
   assert.match(handoff, /When `--- timers` printed entries, read `references\/timers\.md`/);
   assert.match(handoff, /\*\*Quote\*\* the message's \*\*First\*\* line/);
+  assert.match(handoff, /If the message it printed already started\s+with a read line, an earlier session read this message and ended without writing a new one:\s+say so in the first reply with its time, and check git log and the repo's live state since\s+then before redoing any of it/);
+  assert.match(ref("write.md"), /A message whose first line is a read line\s+\(`<!-- read … -->`\) has been read: replace it\. A message from another session with no read\s+line is unread: stop, show it, and ask whether to overwrite/);
+  assert.match(ref("write.md"), /Never silently clobber\.\s+Replace the whole file: the new message never starts with a read line\./);
   assert.match(handoff, /open the files and lines\s+its \*\*First\*\* names directly, without searching around them/);
   assert.doesNotMatch(handoff, /verbatim|CronCreate|## Timers/);
   assert.match(ref("write.md"), /naming the exact files and line ranges it reads and changes,\s+so the next session opens them without searching/);
